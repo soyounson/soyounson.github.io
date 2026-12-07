@@ -36,9 +36,9 @@ layout: default
   <div class="sec-head"><h2 class="about-h">Recent writing</h2><a class="link" href="{{ site.baseurl }}/#writing">All posts ›</a></div>
   <div class="post-grid">
     {% assign shown = 0 %}
-    {% for post in site.posts %}{% unless post.title contains "Book Review" %}{% if shown < 3 %}
+    {% for post in site.posts %}{% assign s = post.section | default: "data-science" %}{% unless s == "book" %}{% if shown < 3 %}
     <a class="post-card" href="{{ site.baseurl }}{{ post.url }}">
-      <span class="kicker">Notes · {{ post.date | date: "%b %-d, %Y" }}</span>
+      <span class="kicker">{% if s == "battery" %}Battery{% else %}Data Science{% endif %} · {{ post.date | date: "%b %-d, %Y" }}</span>
       <h3>{{ post.title }}</h3>
       <p>{{ post.excerpt | strip_html | strip | truncatewords: 22 }}</p>
       <span class="more">Read more ›</span>

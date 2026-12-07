@@ -1,6 +1,7 @@
 ---
 layout: post
 title: Book Review - 불안할 땐 뇌 과학 
+section: book
 ---
 
 ### Book Review - Rewire your anxious brain by Aditi Nerurkar

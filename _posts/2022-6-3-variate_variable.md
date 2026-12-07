@@ -1,6 +1,7 @@
 ---
 layout: post
 title: Multivariate vs Multivariable
+section: data-science
 ---
 
 ### Multivariate (다변량) vs Multivariable (다변수)란?

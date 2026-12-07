@@ -1,6 +1,7 @@
 ---
 layout: post
 title: Hyper parameter vs parameter
+section: data-science
 ---
 ### Hyperparamter vs parameter, 우리가 튜닝해야 하는 것은?
 

@@ -77,6 +77,13 @@ button { font: inherit; color: inherit; }
 .seg { display: inline-flex; background: var(--bg-alt); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 2px; }
 .seg button { border: 0; background: none; border-radius: 9px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 3px rgba(0, 0, 0, .15); font-weight: 600; }
+.seg a { border-radius: 9px; padding: 6px 12px; font-size: 14px; color: var(--ink); }
+.seg a:hover { background: var(--card); text-decoration: none; }
+#writing { scroll-margin-top: 56px; }
+.writing-sec { margin-top: 32px; scroll-margin-top: 72px; }
+.writing-sec:first-of-type { margin-top: 8px; }
+.writing-h { font-size: clamp(20px, 2.4vw, 26px); margin: 0 0 14px; }
+.writing-empty { color: var(--muted); background: var(--card); border: 1px dashed var(--line); border-radius: var(--radius); padding: 22px 24px; margin: 0; }
 
 /* post cards */
 .post-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }

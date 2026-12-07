@@ -2,6 +2,7 @@
 layout: post
 title: Occam's razor
 
+section: data-science
 ---
 
 ### 오컴의 면도날 법칙 (Occam's razor or Ockham's razor)
