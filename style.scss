@@ -207,6 +207,12 @@ button { font: inherit; color: inherit; }
   .pn { grid-template-columns: 1fr; }
   .pn .pn-next { grid-column: 1; }
 }
+/* phones: four nav links plus the brand need a tighter bar */
+@media (max-width: 480px) {
+  .gnav-in { padding: 0 14px; gap: 10px; }
+  .brand { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .gnav-links { gap: 12px; font-size: 13px; white-space: nowrap; flex-shrink: 0; }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 // Syntax highlighting and footer icons (kept from Jekyll Now)

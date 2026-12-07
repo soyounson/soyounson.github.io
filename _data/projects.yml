@@ -1,8 +1,10 @@
 # Projects shown on /projects/ and the home page (first one is featured on the home page).
 # To add a project: copy one block, add a screenshot under images/projects/,
+# Set area: battery or data-science to pick the page it appears on.
 # and (optional) a case-study page under projects/<slug>.md with layout: project.
 
 - slug: open-battery-data
+  area: battery
   title: Open Battery Data
   tagline: Where open battery data comes from, on a globe, with what each dataset records and how to get it.
   date: Nov 2026
@@ -23,6 +25,7 @@
   page: /projects/open-battery-data/
 
 - slug: sharkguard
+  area: data-science
   title: SharkGuard California
   tagline: Seasonal shark risk for California beaches, before you surf, swim, dive or paddle.
   date: Nov 2026
@@ -43,6 +46,7 @@
   page: /projects/sharkguard/
 
 - slug: chanterelle-hunting-spots
+  area: data-science
   title: Chanterelle hunting spots
   tagline: When and where golden chanterelles turn up in Europe, the USA and Canada, and how that lines up with rain.
   date: Nov 2026
