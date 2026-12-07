@@ -1,0 +1,26 @@
+---
+layout: default
+title: Data Science
+permalink: /data-science/
+area: data-science
+description: "Data science projects and notes: SharkGuard California (seasonal shark risk by beach), Chanterelle hunting spots, and notes on machine learning concepts."
+---
+
+<section class="hero small">
+  <p class="eyebrow">Data Science</p>
+  <h1>Data, models and maps.</h1>
+  <p class="lede">Side projects that ship with a live demo and code, and notes on machine learning concepts.</p>
+</section>
+
+<section class="section">
+  <div class="sec-head"><h2>Projects</h2></div>
+  <div class="proj-list">
+    {% assign ps = site.data.projects | where: "area", "data-science" %}
+    {% for p in ps %}{% include project-card.html p=p %}{% endfor %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="sec-head"><h2>Notes</h2></div>
+  {% include post-list.html section="data-science" label="Data Science" %}
+</section>

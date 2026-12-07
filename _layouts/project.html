@@ -22,6 +22,6 @@ layout: default
   </div>
 
   <nav class="pn" aria-label="Projects">
-    <a class="pn-prev" href="{{ site.baseurl }}/projects/"><span>Back to</span>All projects</a>
+    {% if p.area == "battery" %}<a class="pn-prev" href="{{ site.baseurl }}/battery/"><span>Back to</span>Battery</a>{% else %}<a class="pn-prev" href="{{ site.baseurl }}/data-science/"><span>Back to</span>Data Science</a>{% endif %}
   </nav>
 </article>

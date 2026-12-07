@@ -15,8 +15,12 @@
       <div class="gnav-in">
         <a class="brand" href="{{ site.baseurl }}/">{{ site.name }}</a>
         <div class="gnav-links">
-          <a href="{{ site.baseurl }}/"{% if page.url == "/" or page.layout == "post" %} aria-current="page"{% endif %}>Blog</a>
-          <a href="{{ site.baseurl }}/projects/"{% if page.url contains "/projects/" %} aria-current="page"{% endif %}>Projects</a>
+          {%- assign area = page.area -%}
+          {%- if page.layout == "post" -%}{%- assign area = page.section | default: "data-science" -%}{%- endif -%}
+          {%- if page.slug -%}{%- assign proj = site.data.projects | where: "slug", page.slug | first -%}{%- if proj -%}{%- assign area = proj.area -%}{%- endif -%}{%- endif %}
+          <a href="{{ site.baseurl }}/battery/"{% if area == "battery" %} aria-current="page"{% endif %}>Battery</a>
+          <a href="{{ site.baseurl }}/data-science/"{% if area == "data-science" %} aria-current="page"{% endif %}>Data Science</a>
+          <a href="{{ site.baseurl }}/book/"{% if area == "book" %} aria-current="page"{% endif %}>Book</a>
           <a href="{{ site.baseurl }}/about/"{% if page.url == "/about/" %} aria-current="page"{% endif %}>About</a>
         </div>
       </div>

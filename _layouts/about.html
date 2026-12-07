@@ -33,7 +33,7 @@ layout: default
 </section>
 
 <section class="about-sec">
-  <div class="sec-head"><h2 class="about-h">Recent writing</h2><a class="link" href="{{ site.baseurl }}/#writing">All posts ›</a></div>
+  <div class="sec-head"><h2 class="about-h">Recent writing</h2><a class="link" href="{{ site.baseurl }}/data-science/">All notes ›</a></div>
   <div class="post-grid">
     {% assign shown = 0 %}
     {% for post in site.posts %}{% assign s = post.section | default: "data-science" %}{% unless s == "book" %}{% if shown < 3 %}

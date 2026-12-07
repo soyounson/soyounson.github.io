@@ -7,60 +7,25 @@ layout: default
   <h1>{{ site.name }}</h1>
   <p class="lede">Applied scientist working on battery safety, lifetime prediction, and physics-informed ML.</p>
   <div class="btns center">
-    <a class="btn" href="#writing">Read the blog</a>
-    <a class="btn ghost" href="{{ site.baseurl }}/projects/">See projects</a>
+    <a class="btn" href="{{ site.baseurl }}/battery/">Battery work</a>
+    <a class="btn ghost" href="{{ site.baseurl }}/data-science/">Data science</a>
   </div>
 </section>
 
 <section class="section">
   <div class="sec-head">
     <h2>Featured project</h2>
-    <a class="link" href="{{ site.baseurl }}/projects/">All projects ›</a>
+    <a class="link" href="{{ site.baseurl }}/battery/">Battery ›</a>
   </div>
   {% for p in site.data.projects limit:1 %}
     {% include project-card.html p=p big=true %}
   {% endfor %}
 </section>
 
-{%- comment -%}
-  Writing is split into sections by the `section:` front matter of each post
-  (battery, data-science, book). A post without it goes to Data Science.
-{%- endcomment -%}
-{% assign writing_sections = "battery|Battery,data-science|Data Science,book|Book" | split: "," %}
-
-<section class="section" id="writing">
+<section class="section">
   <div class="sec-head">
-    <h2>Writing</h2>
-    <nav class="seg" aria-label="Jump to section">
-      {% for ws in writing_sections %}{% assign w = ws | split: "|" %}<a href="#{{ w[0] }}">{{ w[1] }}</a>{% endfor %}
-    </nav>
+    <h2>Recent notes</h2>
+    <a class="link" href="{{ site.baseurl }}/data-science/">All notes ›</a>
   </div>
-
-  {% for ws in writing_sections %}
-  {% assign w = ws | split: "|" %}
-  {% assign key = w[0] %}
-  <div class="writing-sec" id="{{ key }}">
-    <h3 class="writing-h">{{ w[1] }}</h3>
-    {% assign count = 0 %}
-    <div class="post-grid">
-      {% for post in site.posts %}
-      {% assign s = post.section | default: "data-science" %}
-      {% if s == key %}
-      {% assign count = count | plus: 1 %}
-      <a class="post-card" href="{{ site.baseurl }}{{ post.url }}">
-        <span class="kicker">{{ w[1] }} · {{ post.date | date: "%b %-d, %Y" }}</span>
-        <h3>{{ post.title }}</h3>
-        <p>{{ post.excerpt | strip_html | strip | truncatewords: 26 }}</p>
-        <span class="more">Read more ›</span>
-      </a>
-      {% endif %}
-      {% endfor %}
-    </div>
-    {% if count == 0 %}
-    <p class="writing-empty">
-      {% if key == "battery" %}Notes on battery degradation, knee points and thermal runaway are on the way. Meanwhile, browse the datasets in <a href="{{ site.baseurl }}/projects/open-battery-data/">Open Battery Data</a>.{% else %}Coming soon.{% endif %}
-    </p>
-    {% endif %}
-  </div>
-  {% endfor %}
+  {% include post-list.html section="data-science" label="Data Science" limit=3 %}
 </section>

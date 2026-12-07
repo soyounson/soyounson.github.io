@@ -1,0 +1,27 @@
+---
+layout: default
+title: Battery
+permalink: /battery/
+area: battery
+description: "Battery safety, lifetime prediction and physics-informed ML: Open Battery Data, a map and catalogue of open EV and lithium-ion battery datasets, plus notes on degradation and thermal runaway."
+---
+
+<section class="hero small">
+  <p class="eyebrow">Battery</p>
+  <h1>Battery safety and lifetime.</h1>
+  <p class="lede">Projects and notes on battery degradation, thermal runaway and physics-informed ML.</p>
+</section>
+
+<section class="section">
+  <div class="sec-head"><h2>Projects</h2></div>
+  <div class="proj-list">
+    {% assign ps = site.data.projects | where: "area", "battery" %}
+    {% for p in ps %}{% include project-card.html p=p big=forloop.first %}{% endfor %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="sec-head"><h2>Notes</h2></div>
+  {% capture empty %}Notes on battery degradation, knee points and thermal runaway are on the way. Meanwhile, browse the datasets in <a href="{{ site.baseurl }}/projects/open-battery-data/">Open Battery Data</a>.{% endcapture %}
+  {% include post-list.html section="battery" label="Battery" empty=empty %}
+</section>
