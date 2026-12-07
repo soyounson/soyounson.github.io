@@ -2,10 +2,9 @@
 # Sections with an empty list are hidden automatically.
 
 name: Soyoun Son
-headline: Applied Scientist · Data Scientist
+headline: Applied Scientist · Battery & ML
 summary: >-
-  I turn messy engineering data into decisions, building pipelines from feature engineering
-  to statistical, machine learning and deep learning models.
+  Applied scientist working on battery safety, lifetime prediction, and physics-informed ML.
 
 links:
   - label: LinkedIn
@@ -29,9 +28,11 @@ bio:
     Most recently I've worked on battery fire diagnosis and battery degradation prediction.
     Fire diagnosis is a rare-event problem where a missed warning costs far more than a false
     alarm; degradation prediction asks how a battery will age long before it does. Both start
-    from incomplete, noisy data. My side project
-    <a href="/projects/sharkguard/">SharkGuard</a> applies the same thinking to shark risk on
-    the California coast.
+    from incomplete, noisy data, so I combine physical understanding of the cell with machine
+    learning. My side project <a href="/projects/open-battery-data/">Open Battery Data</a> maps
+    and catalogues open datasets for battery degradation, thermal runaway and fire, and
+    <a href="/projects/sharkguard/">SharkGuard</a> applies the same rare-event thinking to shark
+    risk on the California coast.
 
 focus:
   - title: Battery fire diagnosis

@@ -1,6 +1,7 @@
 ---
 layout: post
 title: Book Review - Outlier 
+section: book
 ---
 ### Book Review - Outlier by Malcolm Gladwell 
 

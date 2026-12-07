@@ -4,7 +4,7 @@ layout: default
 
 <article class="article">
   <header class="art-head">
-    <p class="kicker">{% if page.title contains "Book Review" %}Book review{% else %}Notes{% endif %} · <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%B %-d, %Y" }}</time></p>
+    <p class="kicker">{% assign s = page.section | default: "data-science" %}{% if s == "book" %}Book{% elsif s == "battery" %}Battery{% else %}Data Science{% endif %} · <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%B %-d, %Y" }}</time></p>
     <h1>{{ page.title }}</h1>
   </header>
 

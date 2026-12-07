@@ -1,6 +1,7 @@
 ---
 layout: post
 title: Objective function, Cost function, Loss function
+section: data-science
 ---
 ### 목적함수 vs 손실함수 (objective function vs cost function), 둘의 차이점은?
 

@@ -1,6 +1,7 @@
 ---
 layout: post
 title: Book Review - 저소비생활 (低コスト生活)
+section: book
 ---
 ### Book Review - 低コスト生活 by かぜのたみ
 

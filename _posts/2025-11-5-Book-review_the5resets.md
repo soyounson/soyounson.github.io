@@ -1,6 +1,7 @@
 ---
 layout: post
 title: Book Review - 회복 탄력성의 뇌과학
+section: book
 ---
 
 ### Book Review - The 5 resets: rewire your brain & body for less stress by Aditi Nerurkar
