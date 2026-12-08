@@ -109,6 +109,19 @@ button { font: inherit; color: inherit; }
 .proj-tag { font-size: clamp(17px, 2vw, 21px); color: var(--ink-2); margin: 0 0 10px; line-height: 1.4; }
 .proj-sum { color: var(--muted); margin: 0; }
 .proj-hl { margin: 14px 0 0; padding-left: 20px; color: var(--ink-2); font-size: 15px; display: grid; gap: 4px; }
+/* Battery notes: smaller cousin of .proj-card, picture left, longer summary right */
+.note-list { display: grid; gap: 16px; }
+.note-card { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); background: var(--card); border-radius: 22px; overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--glass-line); transition: transform .25s ease; }
+.note-card:hover { transform: translateY(-3px); }
+.note-media { display: block; background: #1b2530; }
+.note-media img { display: block; width: 100%; height: 100%; object-fit: cover; aspect-ratio: 16 / 10; }
+.note-body { padding: clamp(20px, 2.6vw, 28px); display: flex; flex-direction: column; }
+.note-body h3 { font-size: clamp(21px, 2.4vw, 26px); margin: 0 0 6px; line-height: 1.2; }
+.note-body h3 a { color: var(--ink); }
+.note-tag { color: var(--ink-2); font-size: 17px; margin: 0 0 8px; line-height: 1.4; }
+.note-sum { color: var(--muted); font-size: 15px; line-height: 1.55; margin: 0 0 12px; word-break: keep-all; }
+.note-body .tags { margin: 0 0 14px; }
+.note-body .more { color: var(--accent); font-size: 15px; margin-top: auto; }
 .more-soon { text-align: center; color: var(--muted); margin-top: 28px; }
 
 /* articles (posts, pages, case studies) */
@@ -205,6 +218,7 @@ button { font: inherit; color: inherit; }
   .proj-card { grid-template-columns: 1fr; }
   .proj-card.big .proj-media img { aspect-ratio: 16 / 10; }
   .post-grid { grid-template-columns: 1fr; }
+  .note-card { grid-template-columns: 1fr; }
   .pn { grid-template-columns: 1fr; }
   .pn .pn-next { grid-column: 1; }
 }

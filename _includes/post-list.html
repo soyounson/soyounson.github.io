@@ -3,18 +3,19 @@
   A post picks its section with `section:` in its front matter; none means data-science.
 {%- endcomment -%}
 {% assign count = 0 %}
-<div class="post-grid">
+<div class="{% if include.section == "battery" %}note-list{% else %}post-grid{% endif %}">
   {% for post in site.posts %}
   {% assign s = post.section | default: "data-science" %}
   {% if s == include.section %}
   {% assign count = count | plus: 1 %}
   {% if include.limit and count > include.limit %}{% break %}{% endif %}
+  {% if include.section == "battery" %}{% include note-card.html post=post label=include.label %}{% else %}
   <a class="post-card" href="{{ site.baseurl }}{{ post.url }}">
     <span class="kicker">{{ include.label }} · {{ post.date | date: "%b %-d, %Y" }}</span>
     <h3>{{ post.title }}</h3>
     <p>{{ post.excerpt | strip_html | strip | truncatewords: 26 }}</p>
     <span class="more">Read more ›</span>
-  </a>
+  </a>{% endif %}
   {% endif %}
   {% endfor %}
 </div>
