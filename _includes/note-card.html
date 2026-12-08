@@ -1,0 +1,18 @@
+{%- comment -%}
+  Larger note card with a picture, used for Battery notes. Param: post.
+  Front matter it reads: thumb (or image), tagline, summary (or excerpt), tags.
+{%- endcomment -%}
+{% assign post = include.post %}
+<article class="note-card">
+  <a class="note-media" href="{{ site.baseurl }}{{ post.url }}" tabindex="-1" aria-hidden="true">
+    <img src="{{ site.baseurl }}{{ post.thumb | default: post.image }}" alt="" loading="lazy">
+  </a>
+  <div class="note-body">
+    <p class="kicker">{{ include.label }} · {{ post.date | date: "%b %-d, %Y" }}</p>
+    <h3><a href="{{ site.baseurl }}{{ post.url }}">{{ post.title }}</a></h3>
+    {% if post.tagline %}<p class="note-tag">{{ post.tagline }}</p>{% endif %}
+    <p class="note-sum">{% if post.summary %}{{ post.summary }}{% else %}{{ post.excerpt | strip_html | strip | truncatewords: 60 }}{% endif %}</p>
+    {% if post.tags.size > 0 %}<ul class="tags">{% for t in post.tags %}<li>{{ t }}</li>{% endfor %}</ul>{% endif %}
+    <a class="more" href="{{ site.baseurl }}{{ post.url }}">Read note ›</a>
+  </div>
+</article>
