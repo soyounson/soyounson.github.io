@@ -1,0 +1,474 @@
+---
+layout: null
+title: "EV battery data: how do we actually get it?"
+section: battery
+lang: en-US
+permalink: /ev-battery-data/
+description: "Lab, BMS, field, OTA, fleet, workshop and charging data for EV batteries: where each comes from, how it is collected, how often it is sampled, and which variables are measured or computed by the BMS."
+excerpt: "Lab, field, OTA, fleet, workshop, BMS. Battery papers use these words as if they were obvious, but each describes a different source, method and sampling rate. Here is what each one is, and how it is collected."
+---
+{% raw %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EV battery data: how do we actually get it? · Derd (Data nerd)</title>
+<meta name="description" content="Lab, BMS, field, OTA, fleet, workshop and charging data for EV batteries: where each comes from, how it is collected, how often it is sampled, and which variables are measured or computed by the BMS.">
+<link rel="canonical" href="https://soyounson.github.io/ev-battery-data/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, precise, product-launch clarity; an engineer explaining to a curious reader
+   IDEA: a spec sheet for each data source, like a car configurator page that scrolls feature by feature
+   PICTURE: tiny isometric pixel worlds where each data source is shown being collected, packets moving
+   COLOUR and TYPE: white / true black, graphite ink, one Apple blue accent; SF system stack with Inter fallback
+   LAYOUT: big hero scene, then one full-width band per data type: scene + chart side by side, specs and variables below */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#000000);--ink:light-dark(#1d1d1f,#f5f5f7);--mut:light-dark(#6e6e73,#a1a1a6);
+--sf:light-dark(#f5f5f7,#161617);--ln:light-dark(#d2d2d7,#333336);--ac:light-dark(#0071e3,#2997ff);
+--acs:light-dark(#e8f1fc,#0b2340);--grid:light-dark(#ececf0,#26262a);--truth:light-dark(#c7c7cc,#48484a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",system-ui,sans-serif;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5.4vw,56px);line-height:1.05;font-weight:700}
+h2{font-size:clamp(28px,3.6vw,40px);line-height:1.08;font-weight:700}
+h3{font-size:19px;line-height:1.3;font-weight:600}
+p{margin:0 0 1em;max-width:68ch}
+a{color:var(--ac)}
+.wrap{max-width:1180px;margin:0 auto}
+.band{padding:clamp(40px,6vw,96px) max(5vw,16px)}
+.alt{background:var(--sf)}
+.lead{font-size:clamp(18px,2vw,21px);color:var(--mut);line-height:1.5;max-width:60ch}
+.kick{color:var(--ac);font-weight:600;font-size:17px;margin-bottom:10px}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.8) blur(18px);-webkit-backdrop-filter:saturate(1.8) blur(18px);border-bottom:1px solid var(--ln)}
+nav .scroll{display:flex;gap:22px;padding:12px max(5vw,16px);max-width:1180px;margin:0 auto;font-size:13px;white-space:nowrap;scrollbar-width:none}
+nav a{color:var(--mut);text-decoration:none}nav a:hover{color:var(--ink)}nav b{color:var(--ink);font-weight:600;margin-right:8px;flex:none}
+.scene{position:relative;aspect-ratio:16/10;border-radius:22px;overflow:hidden;background:linear-gradient(180deg,#1b2530,#2a3a3f);box-shadow:0 1px 0 rgba(255,255,255,.04) inset}
+.scene.hero{aspect-ratio:12/5}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+.pill{position:absolute;transform:translate(-50%,-100%);background:rgba(18,18,20,.82);color:#fff;font:600 12px/1 -apple-system,BlinkMacSystemFont,"Inter",sans-serif;padding:6px 10px;border-radius:999px;white-space:nowrap;pointer-events:none;backdrop-filter:blur(6px)}
+.pill.b{background:#2f6fe0}.pill.o{background:#f2b33d;color:#1d1d1f}.pill.w{background:rgba(255,255,255,.92);color:#1d1d1f}
+.pill .bar{display:inline-block;width:46px;height:7px;border-radius:9px;background:rgba(255,255,255,.22);margin-left:7px;vertical-align:1px;overflow:hidden}
+.pill .bar i{display:block;height:100%;background:#5fd46b;border-radius:9px}
+.stamp{position:absolute;right:14px;top:14px;font:600 12px/1 -apple-system,"Inter",sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:7px 11px;border-radius:999px}
+.hero-grid{display:grid;gap:clamp(24px,4vw,48px)}
+.axes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:28px}
+.card{background:var(--bg);border-radius:18px;padding:22px 22px 18px}
+.alt .card{background:var(--bg)}.band:not(.alt) .card{background:var(--sf)}
+.card p{color:var(--mut);margin:6px 0 0;font-size:16px}
+.big{font-size:28px;font-weight:700;letter-spacing:-.02em;color:var(--ac);line-height:1}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cfig{position:relative;height:250px}.cfig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;touch-action:pan-y}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;font-weight:600;padding:5px 8px;border-radius:8px;white-space:nowrap;opacity:0;transition:opacity .12s;transform:translate(-50%,-130%)}
+svg text{fill:var(--mut);font-size:12px;font-family:inherit}
+.type{display:grid;gap:clamp(22px,3vw,40px);grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start;margin-top:28px}
+.type .note{font-size:13px;color:var(--mut);margin:8px 0 0}
+.specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:1px;background:var(--ln);border-radius:16px;overflow:hidden;margin:28px 0 22px}
+.specs div{background:var(--bg);padding:16px 18px}.alt .specs div{background:var(--bg)}.band:not(.alt) .specs div{background:var(--sf)}
+.specs small{display:block;color:var(--mut);font-size:13px}.specs strong{font-size:17px;font-weight:600}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.vars li{display:flex;align-items:center;gap:7px;font-size:14px;padding:6px 12px 6px 6px;border-radius:999px;border:1px solid var(--ln);background:var(--bg)}
+.tag{font-style:normal;flex:none;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:700}
+.tm{background:var(--ink);color:var(--bg)}.td{border:1.5px solid var(--ink);color:var(--ink)}.te{background:var(--ac);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:18px;font-size:14px;color:var(--mut);margin-top:14px}.legend span{display:flex;align-items:center;gap:7px}
+.cols{columns:2 340px;column-gap:40px}.cols p{break-inside:avoid}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:28px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:500;padding:10px 12px;border-bottom:1px solid var(--ln)}
+td{padding:14px 12px;border-bottom:1px solid var(--ln);vertical-align:top}
+td:first-child{font-weight:600;white-space:nowrap}td.n{white-space:nowrap}
+.to{margin-top:26px}
+.to-h,.to-r{display:grid;grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr);gap:16px;align-items:center}
+.to-h{font-size:13px;color:var(--mut);padding-bottom:10px;border-bottom:1px solid var(--ln)}.to-h span:first-child{text-align:right}
+.to-r{padding:12px 0;border-bottom:1px solid var(--ln)}
+.to-l,.to-s{display:flex;flex-direction:column;gap:5px}.to-l{align-items:flex-end;text-align:right}.to-s{align-items:flex-start}
+.to-l i,.to-s i{display:block;height:12px;border-radius:6px;min-width:12px}.to-l i{background:var(--ac)}.to-s i{background:var(--ink);opacity:.8}
+.to-v{font-size:13px;color:var(--mut);white-space:nowrap}
+.to-n{text-align:center;line-height:1.2}.to-n b{display:block;font-size:16px}.to-n small{font-size:12px;color:var(--mut)}
+@media(max-width:600px){.to-h,.to-r{grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr);gap:8px}.to-n small{display:none}.to-v{font-size:11px}.to-l i,.to-s i{height:10px}}
+abbr[title]{text-decoration:underline dotted 1px;text-underline-offset:3px;cursor:help}
+.abbr-t td:first-child{width:9em}
+.callout{border-radius:18px;background:var(--acs);padding:22px 24px;margin-top:28px}
+.callout p{margin:6px 0 0;color:var(--ink)}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px;margin-top:28px}
+ol.q{padding-left:1.2em;max-width:68ch}ol.q li{margin-bottom:10px}
+footer{color:var(--mut);font-size:13px}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:60px;scroll-behavior:smooth}
+@media(max-width:900px){.type{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-weight:400}.stack td:empty{display:none}.pill{font-size:10px;padding:4px 7px}.scene{border-radius:14px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<nav><div class="scroll"><a href="/battery/" style="color:var(--ink);font-weight:600;flex:none;margin-right:8px">‹ Battery</a><a href="#why">Why it matters</a><a href="#table">At a glance</a><a href="#lab">Lab</a><a href="#bms">BMS</a><a href="#field">Field</a><a href="#ota">OTA</a><a href="#fleet">Fleet</a><a href="#workshop">Workshop</a><a href="#charging">Charging</a><a href="#others">Others</a><a href="#terms">Terms and abbreviations</a><a href="#checklist">Checklist</a></div></nav>
+
+<header class="band" style="padding-bottom:24px"><div class="wrap hero-grid">
+  <div>
+    <div class="kick">Battery data, explained</div>
+    <h1>EV battery data: how do we actually get it?</h1>
+    <p class="lead" style="margin-top:18px">Lab, field, OTA (Over-The-Air), fleet, workshop, BMS (Battery Management System). Papers about Electric Vehicle (EV) batteries use these words as if they were obvious, but each one describes a different source, a different way of measuring and a very different sampling rate. Here is what each one really is, and how it is collected.</p>
+  </div>
+  <div class="scene hero" id="s-hero"><canvas></canvas><div class="stamp">Simulated scene</div></div>
+</div></header>
+
+<section class="band alt" id="why"><div class="wrap">
+  <h2>The name tells you where, how and how often</h2>
+  <div class="cols" style="margin-top:22px">
+    <p>Read enough battery papers and articles and you will notice that "battery data" is never just battery data. It is named after where it came from, how it was captured, and how often it was sampled. A voltage trace from a cell cycler and a voltage value uploaded once a minute from a car on the highway share a unit, and almost nothing else.</p>
+    <p>That difference matters. It decides which models you can fit, which features you can extract and how much you can trust a variable like SOC (State Of Charge, how full the battery is) or SOH (State Of Health, how much capacity is left). It also decides how you should read someone else's results: a degradation model trained on lab cells at 25 °C will not behave the same way on noisy, gappy fleet data. Knowing the data type is the first step of any analysis, any model and any careful reading of the literature.</p>
+  </div>
+  <div class="axes">
+    <div class="card"><div class="big">Source</div><p>Where was it measured? A single cell on a bench, a pack inside a car, a charger, or a service tool in a workshop.</p></div>
+    <div class="card"><div class="big">Method</div><p>How was it captured? A precision cycler, the car's own BMS sensors, a CAN (Controller Area Network, the car's internal data network) logger, a cellular upload, or a one-off diagnostic readout.</p></div>
+    <div class="card"><div class="big">Interval</div><p>How often? Anything from milliseconds inside the BMS to a single snapshot every few months at the workshop.</p></div>
+  </div>
+  <div class="callout"><h3>Measured, derived or BMS-computed?</h3>
+    <p>Every variable below carries a tag. This is the most overlooked detail in battery data: voltage, current and temperature come from sensors, but SOC and SOH are never measured directly. They are calculated, either by the analyst from clean measurements, or by the BMS from its own algorithms.</p>
+    <div class="legend"><span><i class="tag tm">M</i>Measured by a sensor</span><span><i class="tag td">D</i>Derived from measurements by the analyst or a test tool</span><span><i class="tag te">B</i>Computed by the BMS's internal logic (estimates and flags)</span></div>
+  </div>
+</div></section>
+
+<section class="band" id="table"><div class="wrap">
+  <h2>At a glance</h2>
+  <p class="lead" style="margin-top:14px">Seven common types, from the most detailed to the most sparse.</p>
+  <table class="stack"><thead><tr><th>Data type</th><th>Source</th><th>How it is captured</th><th>Typical interval</th><th>Scale</th><th>SOC / SOH from</th><th>Typical use</th></tr></thead>
+  <tbody id="sumrows"></tbody></table>
+  <h3 style="margin-top:56px">Resolution and scale trade off</h3>
+  <p style="color:var(--mut);margin-top:6px">Left: how finely each type is sampled. Right: how many batteries it covers. As one side grows, the other shrinks. Both on log scales, typical values rather than hard limits.</p>
+  <div id="tradeoff" class="to" role="img" aria-label="For each data type, sampling resolution on the left and number of batteries covered on the right"></div>
+</div></section>
+
+<div id="types"></div>
+
+<section class="band alt" id="others"><div class="wrap">
+  <h2>Other data you will run into</h2>
+  <div class="grid4">
+    <div class="card"><h3>Manufacturing and end-of-line</h3><p>Formation cycling (the first charges that activate a new cell), OCV (Open-Circuit Voltage, the resting voltage), capacity grading and internal resistance recorded for every cell at the factory. A cell's birth certificate, and the baseline that later SOH values are compared against.</p></div>
+    <div class="card"><h3>Simulation and synthetic</h3><p>Generated by physics-based models, such as P2D (Pseudo-Two-Dimensional, also called the Doyle-Fuller-Newman model) and SPM (Single Particle Model), or by simpler equivalent-circuit models. Clean and unlimited, which is exactly why it should be labelled clearly: it contains no sensor noise unless you add it.</p></div>
+    <div class="card"><h3>Public benchmark datasets</h3><p>NASA PCoE (Prognostics Center of Excellence), CALCE (Center for Advanced Life Cycle Engineering, University of Maryland), the Oxford Battery Degradation Dataset and the Severson et al. (2019) fast-charging set are all lab cycler data. Great for method development, but they are cells under controlled conditions, not vehicles.</p></div>
+    <div class="card"><h3>Second life and recycling</h3><p>Grading tests on packs retired from vehicles: capacity checks, resistance and visual inspection. Usually one detailed test per module after years of unknown history.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="terms"><div class="wrap">
+  <h2>Terms and abbreviations</h2>
+  <div class="grid4">
+    <div class="card"><h3>Degradation</h3><p>The gradual loss of capacity and rise in resistance as a battery is used and ages. Some papers call this ageing; this post uses degradation throughout.</p></div>
+    <div class="card"><h3>SOH (State Of Health)</h3><p>How much of the original capacity is left, usually as a percentage: 92 % SOH means the battery holds 92 % of what it did when new.</p></div>
+    <div class="card"><h3>SOC (State Of Charge)</h3><p>How full the battery is right now, as a percentage of its current usable capacity.</p></div>
+    <div class="card"><h3>Coulomb counting</h3><p>Estimating SOC by integrating current over time: charge in minus charge out, divided by capacity. Precise on a cycler, drifts with sensor error in a car.</p></div>
+    <div class="card"><h3>Degradation model</h3><p>A model that predicts how SOH changes with time, cycles, temperature and usage. Usually built on lab data, then checked against field or fleet data.</p></div>
+    <div class="card"><h3>Battery health certificate</h3><p>A report of a used EV's SOH, produced by a workshop test or a BMS readout, so buyers can judge the battery's condition.</p></div>
+    <div class="card"><h3>CAN, UDS, OCPP</h3><p>CAN is the in-vehicle network. UDS is the diagnostic protocol a service tool uses over it. OCPP is how a charger reports to its back-end system.</p></div>
+    <div class="card"><h3>CC-CV</h3><p>Constant Current, Then Constant Voltage: the standard way to charge a lithium-ion cell, holding the voltage limit (here 4.2 V) while current tapers.</p></div>
+  </div>
+  <h3 style="margin-top:48px">Abbreviations</h3>
+  <p style="color:var(--mut);margin-top:6px">Hover over an underlined abbreviation anywhere in the post to see what it stands for.</p>
+  <table class="abbr-t"><thead><tr><th>Abbreviation</th><th>Stands for</th></tr></thead><tbody><tr><td>AC</td><td>Alternating Current</td></tr><tr><td>AFE</td><td>Analog Front End, the chip that measures cell voltages</td></tr><tr><td>API</td><td>Application Programming Interface</td></tr><tr><td>BMS</td><td>Battery Management System</td></tr><tr><td>BOL</td><td>Beginning Of Life (new pack, about 100 % SOH)</td></tr><tr><td>CALCE</td><td>Center for Advanced Life Cycle Engineering (University of Maryland)</td></tr><tr><td>CAN</td><td>Controller Area Network, the in-vehicle data network</td></tr><tr><td>CC-CV</td><td>Constant Current, Then Constant Voltage (charging method)</td></tr><tr><td>CCS</td><td>Combined Charging System (charging standard)</td></tr><tr><td>CHAdeMO</td><td>Japanese DC fast-charging standard</td></tr><tr><td>DC</td><td>Direct Current</td></tr><tr><td>DTC</td><td>Diagnostic Trouble Code (fault code)</td></tr><tr><td>EOL</td><td>End Of Life (conventionally about 80 % SOH)</td></tr><tr><td>EIS</td><td>Electrochemical Impedance Spectroscopy</td></tr><tr><td>EV</td><td>Electric Vehicle</td></tr><tr><td>GB/T</td><td>Chinese national charging standard</td></tr><tr><td>GITT</td><td>Galvanostatic Intermittent Titration Technique</td></tr><tr><td>GPS</td><td>Global Positioning System</td></tr><tr><td>HPPC</td><td>Hybrid Pulse Power Characterisation</td></tr><tr><td>MOL</td><td>Middle Of Life (between BOL and EOL)</td></tr><tr><td>OBD</td><td>On-Board Diagnostics (the car's diagnostic port)</td></tr><tr><td>OCPP</td><td>Open Charge Point Protocol</td></tr><tr><td>OCV</td><td>Open-Circuit Voltage (resting voltage)</td></tr><tr><td>OTA</td><td>Over-The-Air (data sent over a cellular link)</td></tr><tr><td>P2D</td><td>Pseudo-Two-Dimensional (Doyle-Fuller-Newman) model</td></tr><tr><td>PCoE</td><td>Prognostics Center of Excellence (NASA)</td></tr><tr><td>SOC</td><td>State Of Charge</td></tr><tr><td>SOH</td><td>State Of Health</td></tr><tr><td>SPM</td><td>Single Particle Model</td></tr><tr><td>TCU</td><td>Telematics Control Unit</td></tr><tr><td>UDS</td><td>Unified Diagnostic Services (diagnostic protocol)</td></tr></tbody></table>
+</div></section>
+
+<section class="band alt" id="checklist"><div class="wrap">
+  <h2>Four questions to ask any battery dataset</h2>
+  <ol class="q" style="margin-top:22px">
+    <li><b>Where was it measured?</b> A cell, a module, a pack, a vehicle or a charger. The level changes what "voltage" and "temperature" mean.</li>
+    <li><b>Who computed each variable?</b> A sensor, the BMS, or the analyst. If SOC came from the BMS, its errors are already baked in.</li>
+    <li><b>What is the sampling interval, and is it uniform?</b> Event-based and downsampled data break many time-series methods silently.</li>
+    <li><b>What was lost on the way?</b> Gaps from lost connectivity, aggregation into trip summaries, and quantisation on the CAN bus.</li>
+  </ol>
+  <footer style="margin-top:48px">Scenes, charts and numbers on this page are illustrative and simulated, chosen to show typical behaviour rather than any specific vehicle or dataset.</footer>
+</div></section>
+
+<script>
+{
+/* ---------- content ---------- */
+const TYPES=[
+{id:'lab',name:'Lab data',sub:'Cell cycler',lede:'Cells or modules tested under controlled conditions on a battery cycler, usually inside a temperature chamber.',
+ body:['A battery cycler is a precision power supply and load in one box. Each channel charges and discharges a cell according to a protocol: Constant Current Then Constant Voltage (CC-CV) charging, constant current discharge, current pulses (HPPC, Hybrid Pulse Power Characterisation), relaxation steps (GITT, Galvanostatic Intermittent Titration Technique) or impedance sweeps (EIS, Electrochemical Impedance Spectroscopy). The cell sits in a thermal chamber so that temperature is a controlled variable, not a nuisance.',
+ 'This is the cleanest battery data there is. Current and voltage are typically accurate to a few hundredths of a percent of full scale (around a millivolt), and every step is labelled. The catch is scale and realism: you test tens to hundreds of cells, with repeated synthetic profiles, at a few fixed temperatures. Most public datasets you will meet in papers are lab data.',
+ 'Note that a cycler has no SOC or SOH of its own. The analyst computes them afterwards: SOC by coulomb counting, which integrates the measured current over time against a reference capacity, and SOH from periodic capacity checks (a full, slow reference discharge) compared with the capacity when the cell was new. Because the current measurement is so precise, these derived values are far more trustworthy than a BMS estimate.'],
+ specs:[['Source','Cell or module on a cycler'],['Interval','0.1–1 s, or on ΔV / Δt triggers'],['Scale','1–200 cells'],['Duration','Weeks to years of cycling']],
+ vars:[['Voltage','m'],['Current','m'],['Surface temperature','m'],['Impedance (EIS, if supported)','m'],['Capacity, Ah','d'],['Energy, Wh','d'],['SOC (coulomb counting)','d'],['SOH (capacity check)','d'],['Internal resistance','d']],
+ chart:{x:[0,12],y:[2.8,4.3],xt:[0,2,4,6,8,10,12],yt:[3,3.4,3.8,4.2],xl:'Time (h)',yl:'Cell voltage (V)',mode:'line',dt:.01,ph:[[0,2,'d'],[2,4,'c'],[4,6,'d'],[6,8,'c'],[8,10,'d'],[10,12,'c']],fx:v=>v.toFixed(2)+' h',fy:v=>v.toFixed(3)+' V',
+  f:t=>{const p=t%4;if(p<2){const u=p/2;return 4.1-.5*u-.7*u**10}if(p<3.2){const u=(p-2)/1.2;return 3.35+.85*u**.55}return 4.2-.02*Math.exp(-(p-3.2)*8)},note:'Three CC-CV cycles. Sampled every second, so the trace looks continuous.'}},
+{id:'bms',name:'BMS data',sub:'On-board Battery Management System',lede:'The Battery Management System (BMS) is the pack\'s own brain. Almost every vehicle-side signal on this page starts here.',
+ body:['Inside every EV pack, Analog Front-End (AFE) chips measure each cell group\'s voltage, a shunt or Hall sensor measures pack current, and thermistors measure a handful of points per module. Note "a handful": not every cell has a temperature sensor, so cell temperature is partly inferred.',
+ 'From these signals the BMS runs its algorithms every 10–100 ms: coulomb counting and model-based filters (often Kalman-type) for SOC (State Of Charge), capacity and resistance tracking for SOH (State Of Health), plus power limits, balancing and fault detection. Most of this high-rate data is never stored. What survives is broadcast on the CAN bus, kept as counters and histograms (time spent at each temperature or SOC), or frozen as a snapshot when a fault occurs.'],
+ specs:[['Source','Sensors and logic inside the pack'],['Interval','10–100 ms internally'],['Scale','One pack (in every vehicle)'],['Stored as','CAN signals, histograms, fault snapshots']],
+ vars:[['Cell voltage','m'],['Pack voltage','m'],['Pack current','m'],['Module temperature','m'],['Isolation resistance','m'],['SOC','e'],['SOH','e'],['Power limits','e'],['Internal resistance','e'],['Balancing state','e']],
+ chart:{x:[0,60],y:[3.45,4],xt:[0,10,20,30,40,50,60],yt:[3.5,3.6,3.7,3.8,3.9],xl:'Time (s)',yl:'Cell voltage (V)',mode:'line',dt:.1,ph:[[0,60,'d']],fx:v=>v.toFixed(1)+' s',fy:v=>v.toFixed(3)+' V',
+  f:t=>{const I=140*Math.max(0,Math.sin(t/4.2))**2-55*Math.max(0,Math.sin(t/6.5+2))**3;return 3.83-.0006*t-.0011*I+.004*Math.sin(t*13.7)*Math.sin(t*3.1)},note:'One minute of driving, so the whole window is discharging. Voltage dips under acceleration and bumps up during regenerative braking.'}},
+{id:'field',name:'Field data',sub:'Real-world logging',lede:'Data recorded from real vehicles on real roads, usually with a dedicated data logger tapped into the CAN (Controller Area Network) bus.',
+ body:['Development and research test vehicles carry a logger that records the signals the BMS broadcasts on the CAN bus, at bus rate, often with extra sensors added: GPS (Global Positioning System), ambient temperature, additional thermocouples on the pack. The result is high-resolution, real-world data with genuine driving, weather and charging behaviour.',
+ 'The trade-off is scale and cost. Loggers are installed on a few to a few dozen vehicles, for weeks or months. Be careful with the term: some papers call any real-world data "field data", including OTA and fleet data. Always check how it was actually recorded.'],
+ specs:[['Source','CAN logger in a test vehicle'],['Interval','10–100 ms (bus rate)'],['Scale','1–50 vehicles'],['Duration','Weeks to months']],
+ vars:[['Cell voltage (via CAN)','m'],['Pack current','m'],['Pack temperatures','m'],['Speed, GPS','m'],['Ambient temperature','m'],['Added thermocouples','m'],['SOC','e'],['SOH','e']],
+ chart:{x:[0,180],y:[3.3,4.3],xt:[0,30,60,90,120,150,180],yt:[3.4,3.6,3.8,4,4.2],xl:'Time (min)',yl:'Cell voltage (V)',mode:'line',dt:.15,ph:[[0,90,'d'],[90,100,'r'],[100,180,'c']],fx:v=>v.toFixed(0)+' min',fy:v=>v.toFixed(3)+' V',
+  f:t=>{if(t<90){const o=4.08-.0055*t,a=Math.max(0,Math.sin(t*.8))**2,r=Math.max(0,Math.sin(t*.8+2.6))**6;return o-.1*a+.07*r+.012*Math.sin(t*5.3)*Math.sin(t*1.9)}if(t<100)return 3.585-.03*Math.exp(-(t-90)*.8)+.02*(1-Math.exp(-(t-90)*.5));if(t<165){const u=(t-100)/65;return 3.69+.51*u**.75}return 4.2},note:'A 90-minute test drive, a short rest, then a charge. Discharge zigzags as acceleration pulls voltage down and regenerative braking pushes it back up; charging is a smooth climb to 4.2 V, then a constant-voltage hold.'}},
+{id:'ota',name:'OTA data',sub:'Telematics over the air',lede:'Selected signals uploaded from production cars to the manufacturer\'s cloud over a cellular link.',
+ body:['"OTA" literally means Over-The-Air: it describes the transport, not the battery (and the same term is also used for Over-The-Air software updates). The car\'s Telematics Control Unit (TCU), its built-in cellular modem, picks a subset of BMS signals and uploads them. Because bandwidth and storage cost money across millions of cars, the data is downsampled to seconds or minutes, triggered by events (ignition on, charge start, fault), or summarised per trip.',
+ 'You get real usage from a huge population, but with gaps when the car is parked or out of coverage, uneven intervals, and only the signals someone chose to send. Typically that means pack-level values and min/max cell values rather than every cell.'],
+ specs:[['Source','Production vehicles via cellular'],['Interval','1 s – 1 min, or per event'],['Scale','Thousands to millions'],['Gaps','Parked, sleeping, no coverage']],
+ vars:[['Pack voltage','m'],['Pack current','m'],['Min/max cell voltage','m'],['Min/max temperature','m'],['Odometer','m'],['GPS','m'],['SOC','e'],['SOH','e'],['Charge energy','d']],
+ chart:{x:[0,24],y:[0,100],xt:[0,4,8,12,16,20,24],yt:[0,25,50,75,100],xl:'Time of day (h)',yl:'SOC (%)',mode:'dots',dt:.05,ph:[[0,7.5,'r'],[7.5,8.5,'d'],[8.5,17,'r'],[17,18.5,'d'],[18.5,22,'r'],[22,24,'c']],fx:v=>v.toFixed(1)+' h',fy:v=>v.toFixed(0)+' %',
+  f:t=>t<7.5?90:t<8.5?90-20*(t-7.5):t<17?70:t<18.5?70-17*(t-17):t<22?44.5:Math.min(80,44.5+18*(t-22)),
+  pts:null,note:'One day, one car. Dots are uploads: dense while driving or charging, sparse while parked, missing around 17:30 when coverage dropped. The grey line is what really happened.'}},
+{id:'fleet',name:'Fleet data',sub:'Many vehicles, aggregated',lede:'Data across a large population of vehicles, usually summarised per trip, per charge or per day.',
+ body:['"Fleet" describes scale rather than a sensor. It is often OTA data from many cars, but it can also come from fleet operators such as taxis, buses, delivery vans and rental companies, using their own telematics boxes, OBD (On-Board Diagnostics) dongles plugged into the car\'s diagnostic port, or manufacturer APIs (Application Programming Interfaces).',
+ 'To make millions of vehicle-days manageable, fleet data is usually aggregated: start and end SOC per trip, kWh charged per session, km per day, the latest BMS SOH. It is ideal for population-level analysis, such as SOH degradation trends across climates and usage patterns, warranty analysis and residual value. It is poor at anything that needs the shape of a single charge or discharge.'],
+ specs:[['Source','OTA, operator telematics, OBD dongles'],['Interval','Per trip, per charge, per day'],['Scale','Hundreds to millions'],['Shape','Summary rows, not time series']],
+ vars:[['Distance','m'],['Trip energy, kWh','d'],['Consumption, kWh/100 km','d'],['Charge count','d'],['Daily temperature range','d'],['Start/end SOC','e'],['SOH','e']],
+ chart:{x:[0,31],y:[0,100],xt:[1,7,14,21,28],yt:[0,25,50,75,100],xl:'Day of month',yl:'SOC (%)',mode:'range',fx:v=>'Day '+Math.round(v),fy:v=>v.toFixed(0)+' %',note:'One vehicle out of thousands. Each bar is a day reduced to its min and max SOC: the shape within the day is gone.'}},
+{id:'workshop',name:'Workshop data',sub:'Service and diagnostics',lede:'Data read out from the car at a dealership or service centre, with a diagnostic tester plugged into the OBD (On-Board Diagnostics) port.',
+ body:['When a car comes in for service, the technician connects a diagnostic tool that talks to the BMS over UDS (Unified Diagnostic Services, the standard diagnostic protocol). It reads a snapshot: every cell voltage right now, temperatures, the BMS\'s SOH estimate, stored fault codes (DTCs, Diagnostic Trouble Codes) with their freeze-frame data, a snapshot of conditions at the moment the fault occurred, and the lifetime histograms the BMS has been counting.',
+ 'Sometimes active tests run too: an isolation check, cell balancing, or a controlled charge to measure capacity. Each visit is detailed, but visits are months or years apart and happen mostly when something is wrong, which biases the population toward problem cars. A growing variant is the battery health check for used EVs, which produces an SOH report (often called a battery health certificate) for buyers and sellers.'],
+ specs:[['Source','Diagnostic tester via OBD / UDS'],['Interval','Per visit, months apart'],['Scale','Vehicles that come in'],['Bias','Skewed toward faults']],
+ vars:[['Cell voltages (snapshot)','m'],['Temperatures','m'],['Isolation resistance','m'],['Capacity test result','d'],['SOH readout','e'],['Fault codes (DTC) and freeze frames','e'],['Usage histograms','e']],
+ chart:{x:[0,12],y:[75,101],xt:[0,2,4,6,8,10,12],yt:[80,85,90,95,100],xl:'Vehicle age (years)',yl:'SOH (%)',mode:'points',dt:.05,fx:v=>'Year '+(+v.toFixed(1)),fy:v=>v.toFixed(1)+' %',
+  ph:[[0,1,'n','BOL'],[1,10.4,'n','MOL'],[10.4,12,'e','EOL']],hl:[[80,'EOL threshold · 80 % SOH']],vl:[[8,'Typical warranty · 8 yr']],
+  f:y=>100-3.48*y**.75,pts:[0,1,2,3,5,6,8,10,11.5],note:'BOL (Beginning Of Life) is a new pack near 100 % SOH, MOL (Middle Of Life) is the long stretch of normal use, and EOL (End Of Life) is conventionally reached at about 80 % SOH, when the pack is usually considered for second-life use or recycling. Typical EV battery warranties cover 8 years or 160,000 km and guarantee about 70 % capacity, so a warranty claim and EOL are not the same line. Each dot is a workshop visit: everything in between is unknown.'}},
+{id:'charging',name:'Charging data',sub:'Charger and charge point side',lede:'Data recorded by the charger rather than the car: what went through the cable, and what the car reported.',
+ body:['A DC (Direct Current) fast charger measures its own output voltage, current and energy with a calibrated meter. During the session the car\'s BMS tells the charger how much current it wants and, over the charging protocol (for CCS, the Combined Charging System used in Europe and North America, this is DIN SPEC 70121 or ISO 15118; the Japanese CHAdeMO and Chinese GB/T standards do the same), its SOC. The charge point then reports meter values to its back-end management system using OCPP (Open Charge Point Protocol), typically every 15 to 60 seconds.',
+ 'This is useful for charging behaviour, grid load and fast-charge taper curves across many car models. But the SOC is the car\'s estimate passed along, AC (Alternating Current) chargers usually do not receive SOC at all, and battery temperature is rarely visible from the charger side.'],
+ specs:[['Source','Charger meter and OCPP back end'],['Interval','15–60 s (OCPP), ~1 s inside'],['Scale','Sessions across many models'],['Blind spot','No cell-level or battery temp']],
+ vars:[['Output voltage','m'],['Output current','m'],['Energy, kWh (meter)','m'],['Connector temperature','m'],['Power','d'],['Session duration','d'],['SOC (sent by the car)','e']],
+ chart:{x:[0,40],y:[0,100],xt:[0,10,20,30,40],yt:[0,25,50,75,100],xl:'Time (min)',yl:'SOC (%)',mode:'dots',dt:.1,ph:[[0,40,'c']],fx:v=>v.toFixed(0)+' min',fy:v=>v.toFixed(0)+' %',
+  f:t=>t<18?10+2.5*t:55+27*(1-Math.exp(-(t-18)/10)),pts:null,note:'A DC fast-charging session reported every 60 s. SOC rises steadily, then tapers above roughly 55 % as the BMS asks for less current.'}}
+];
+// sample times
+TYPES[3].chart.pts=(()=>{const a=[];for(let t=0;t<=24;t+=.05){const drive=(t>=7.5&&t<=8.5)||(t>=17&&t<=18.5)||t>=22;const gap=t>17.45&&t<18.05;const step=drive?.25:3;if(gap)continue;if(Math.abs((t/step)-Math.round(t/step))<.05/step*1.01)a.push(+t.toFixed(2))}return [...new Set(a)]})();
+TYPES[6].chart.pts=Array.from({length:41},(_,i)=>i);
+TYPES[4].chart.rng=Array.from({length:30},(_,i)=>{const d=i+1,we=(d%7===6||d%7===0);const hi=we?70+(d*7)%15:78+(d*13)%17;const lo=we?hi-8-(d*5)%10:22+(d*37)%30;return[d,lo,hi]});
+
+const SUM=[['Lab','Cell or module on a cycler','Precision cycler in a thermal chamber','0.1–1 s','1–200 cells','Analyst, offline (coulomb counting, capacity tests)','Degradation modelling, model parameter fitting'],
+['BMS','Sensors inside the pack','Cell-monitoring chips (AFE), current sensor, thermistors','10–100 ms','One pack','BMS','Real-time control and safety; source of most vehicle-side data'],
+['Field','Test vehicles on real roads','CAN logger plus extra sensors','10–100 ms','1–50 vehicles','BMS','Validating SOC, SOH and degradation models in real driving'],
+['OTA','Production vehicles','Telematics unit over cellular','1 s – 1 min, events','Thousands to millions','BMS','Usage analysis, fault and anomaly detection'],
+['Fleet','Many vehicles together','OTA, operator telematics, dongles','Per trip or per day','Hundreds to millions','BMS','Real-world degradation (SOH) trends, warranty, residual value'],
+['Workshop','Car at service centre','Diagnostic tester via OBD / UDS','Per visit (months)','Cars that come in','BMS, or a capacity test','Fault diagnosis, SOH checks for used EVs'],
+['Charging','Charger and back end','Charger meter, OCPP reports','15–60 s','Sessions, many models','BMS, sent to the charger','Charging behaviour, grid load']];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('sumrows').innerHTML=SUM.map(r=>'<tr>'+r.map((c,i)=>`<td${i===3?' class="n"':''}>${i===0?`<a href="#${r[0].toLowerCase()}" style="color:inherit">${esc(c)}</a>`:esc(c)}</td>`).join('')+'</tr>').join('');
+const TL={m:['tm','M','Measured'],d:['td','D','Derived'],e:['te','B','BMS-computed']};
+document.getElementById('types').innerHTML=TYPES.map((T,i)=>`<section class="band${i%2?' alt':''}" id="${T.id}"><div class="wrap">
+<div class="kick">${T.sub}</div><h2>${T.name}</h2><p class="lead" style="margin-top:14px">${T.lede}</p>
+<div class="type"><div class="scene" id="s-${T.id}"><canvas></canvas><div class="stamp">How it is collected</div></div>
+<div><h3>${T.chart.yl.split(' (')[0]} over time</h3><div class="cfig" id="c-${T.id}"><svg role="img" aria-label="${T.name}: ${T.chart.yl} versus ${T.chart.xl}"></svg><div class="tip"></div></div><p class="note">${T.chart.note}</p></div></div>
+<div class="specs">${T.specs.map(s=>`<div><small>${s[0]}</small><strong>${s[1]}</strong></div>`).join('')}</div>
+<div class="cols">${T.body.map(p=>`<p>${p}</p>`).join('')}</div>
+<h3 style="margin-top:12px">Variables</h3><ul class="vars">${T.vars.map(v=>`<li title="${TL[v[1]][2]}"><i class="tag ${TL[v[1]][0]}" aria-label="${TL[v[1]][2]}">${TL[v[1]][1]}</i>${v[0]}</li>`).join('')}</ul>
+</div></section>`).join('');
+
+/* ---------- charts ---------- */
+const small=()=>innerWidth<520;
+function chart(el,o){const s=el.querySelector('svg'),tip=el.querySelector('.tip');let X,Y;
+ const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;const m={l:small()?36:46,r:10,t:o.ph?30:10,b:34};
+  X=v=>m.l+(v-o.x[0])/(o.x[1]-o.x[0])*(W-m.l-m.r);Y=v=>m.t+(1-(v-o.y[0])/(o.y[1]-o.y[0]))*(H-m.t-m.b);
+  let h='';const yt=o.yt,xt=small()?o.xt.filter((_,i)=>i%2===0):o.xt;
+  yt.forEach(v=>{h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end">${v}</text>`});
+  xt.forEach(v=>{h+=`<text x="${X(v)}" y="${H-m.b+18}" text-anchor="middle">${v}</text>`});
+  if(o.ph)o.ph.forEach(([a,b,k,lb4])=>{const x1=X(a),x2=X(b),w=x2-x1,L=lb4?[lb4]:{d:['Discharging','Dis.','D'],c:['Charging','Chg.','C'],r:['Rest','Rest','R']}[k];const lab=L.find(s=>s.length*6.3+4<w)||'';
+   if(k!=='r'&&k!=='n')h+=`<rect x="${x1}" y="${m.t}" width="${w}" height="${H-m.t-m.b}" fill="${k==='c'?'var(--ac)':'var(--ink)'}" opacity="${k==='c'?.09:k==='e'?.07:.045}"/>`;
+   h+=`<line x1="${x1}" x2="${x1}" y1="${m.t-14}" y2="${H-m.b}" stroke="var(--ln)"/><text x="${(x1+x2)/2}" y="${m.t-8}" text-anchor="middle" style="font-weight:600;fill:${k==='c'?'var(--ac)':k==='d'||k==='e'||k==='n'?'var(--ink)':'var(--mut)'}">${lab}</text>`});
+  h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--ln)"/>`;
+  h+=`<text x="${W-m.r}" y="${H-2}" text-anchor="end">${o.xl}</text><text x="${m.l}" y="${m.t-0}" dy="-2" text-anchor="start" style="dominant-baseline:auto"></text>`;
+  if(o.f){let d='';for(let t=o.x[0];t<=o.x[1]+1e-9;t+=o.dt)d+=(d?'L':'M')+X(t).toFixed(1)+','+Y(o.f(t)).toFixed(1);
+   h+=o.mode==='line'?`<path d="${d}" fill="none" stroke="var(--ac)" stroke-width="2" stroke-linejoin="round"/>`:`<path d="${d}" fill="none" stroke="var(--truth)" stroke-width="2" stroke-dasharray="${o.mode==='points'?'4 4':'0'}"/>`}
+  if(o.hl)o.hl.forEach(([v,l])=>{h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ink)" stroke-dasharray="5 4" opacity=".55"/><text x="${m.l+6}" y="${Y(v)+15}" style="fill:var(--ink);font-weight:600">${small()?'EOL · 80 %':l}</text>`});
+  if(o.vl)o.vl.forEach(([v,l])=>{h+=`<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--mut)" stroke-dasharray="2 3"/><text x="${X(v)-5}" y="${H-m.b-8}" text-anchor="end">${small()?'Warranty 8 yr':l}</text>`});
+  if(o.pts)o.pts.forEach(t=>{h+=`<circle cx="${X(t)}" cy="${Y(o.f(t))}" r="${o.mode==='points'?5.5:3.5}" fill="var(--ac)" stroke="var(--bg)" stroke-width="2"/>`});
+  if(o.rng){const bw=Math.max(3,(W-m.l-m.r)/31-4);o.rng.forEach(r=>{h+=`<rect x="${X(r[0])-bw/2}" y="${Y(r[2])}" width="${bw}" height="${Math.max(2,Y(r[1])-Y(r[2]))}" rx="${Math.min(4,bw/2)}" fill="var(--ac)"/>`})}
+  h+=`<line class="cx" y1="${m.t}" y2="${H-m.b}" stroke="var(--mut)" stroke-dasharray="2 3" opacity="0"/><circle class="cd" r="5" fill="var(--ac)" stroke="var(--bg)" stroke-width="2" opacity="0"/>`;
+  s.innerHTML=h};
+ const ro=new ResizeObserver(draw);ro.observe(s);
+ const hide=()=>{tip.style.opacity=0;s.querySelector('.cx')?.setAttribute('opacity',0);s.querySelector('.cd')?.setAttribute('opacity',0)};
+ s.addEventListener('pointerleave',hide);
+ s.addEventListener('pointermove',e=>{if(!X)return;const r=s.getBoundingClientRect(),px=e.clientX-r.left;const W=r.width,ml=small()?36:46;let v=o.x[0]+(px-ml)/(W-ml-10)*(o.x[1]-o.x[0]);if(v<o.x[0]||v>o.x[1])return hide();
+  let xv,yv,txt;
+  if(o.rng){const d=o.rng.reduce((a,b)=>Math.abs(b[0]-v)<Math.abs(a[0]-v)?b:a);xv=d[0];yv=d[2];txt=`${o.fx(xv)}: ${d[1]}–${d[2]} %`}
+  else if(o.pts){xv=o.pts.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a);yv=o.f(xv);txt=`${o.fx(xv)} · ${o.fy(yv)}`}
+  else{xv=v;yv=o.f(v);txt=`${o.fx(xv)} · ${o.fy(yv)}`}
+  const cx=s.querySelector('.cx'),cd=s.querySelector('.cd');cx.setAttribute('x1',X(xv));cx.setAttribute('x2',X(xv));cx.setAttribute('opacity',1);cd.setAttribute('cx',X(xv));cd.setAttribute('cy',Y(yv));cd.setAttribute('opacity',1);
+  tip.textContent=txt;tip.style.left=Math.min(Math.max(X(xv),60),W-60)+'px';tip.style.top=Y(yv)+'px';tip.style.opacity=1});
+}
+TYPES.forEach(T=>chart(document.getElementById('c-'+T.id),T.chart));
+
+/* trade-off rows */
+{const R=[['BMS','Inside one pack',.05,'10–100 ms',1,'One pack'],['Field','Test vehicles',.1,'~100 ms',50,'1–50 cars'],['Lab','Cells on cyclers',1,'0.1–1 s',200,'1–200 cells'],['OTA','Production cars',30,'1 s – 1 min',1e6,'Up to millions'],['Charging','Charge sessions',60,'15–60 s',1e5,'~100k sessions'],['Fleet','Many vehicles',86400,'Per day',1e6,'Up to millions'],['Workshop','Service visits',1.6e7,'Months',1e5,'~100k cars']];
+ const res=v=>Math.max(.04,(Math.log10(3.15e7)-Math.log10(v))/(Math.log10(3.15e7)+2)),sc=v=>Math.max(.04,Math.log10(v)/6);
+ document.getElementById('tradeoff').innerHTML=`<div class="to-h"><span>← Finer sampling</span><span></span><span>More batteries covered →</span></div>`+R.map(r=>`<div class="to-r"><div class="to-l"><span class="to-v">${r[3]}</span><i style="width:${(res(r[2])*100).toFixed(1)}%"></i></div><div class="to-n"><b>${r[0]}</b><small>${r[1]}</small></div><div class="to-s"><span class="to-v">${r[5]}</span><i style="width:${(sc(r[4])*100).toFixed(1)}%"></i></div></div>`).join('')}
+
+const AB={"AC": "Alternating Current", "AFE": "Analog Front End, the chip that measures cell voltages", "API": "Application Programming Interface", "BMS": "Battery Management System", "BOL": "Beginning Of Life", "MOL": "Middle Of Life", "EOL": "End Of Life (about 80 % SOH)", "CALCE": "Center for Advanced Life Cycle Engineering (University of Maryland)", "CAN": "Controller Area Network, the in-vehicle data network", "CC-CV": "Constant Current, Then Constant Voltage (charging method)", "CCS": "Combined Charging System (charging standard)", "CHAdeMO": "Japanese DC fast-charging standard", "DC": "Direct Current", "DTC": "Diagnostic Trouble Code (fault code)", "EIS": "Electrochemical Impedance Spectroscopy", "EV": "Electric Vehicle", "GB/T": "Chinese national charging standard", "GITT": "Galvanostatic Intermittent Titration Technique", "GPS": "Global Positioning System", "HPPC": "Hybrid Pulse Power Characterisation", "OBD": "On-Board Diagnostics (the car's diagnostic port)", "OCPP": "Open Charge Point Protocol", "OCV": "Open-Circuit Voltage (resting voltage)", "OTA": "Over-The-Air (data sent over a cellular link)", "P2D": "Pseudo-Two-Dimensional (Doyle-Fuller-Newman) model", "PCoE": "Prognostics Center of Excellence (NASA)", "SOC": "State Of Charge", "SOH": "State Of Health", "SPM": "Single Particle Model", "TCU": "Telematics Control Unit", "UDS": "Unified Diagnostic Services (diagnostic protocol)"};
+{const keys=Object.keys(AB).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[/-]/g,m=>'\\'+m));const re=new RegExp('(?<![\\w-])('+keys.join('|')+')s?(?![\\w-])','g');
+ document.querySelectorAll('header p,#why,#table table,#types,#others,#checklist').forEach(root=>{const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('svg,abbr,.pill,.stamp,script,h1,h2,.tag')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});const ns=[];while(w.nextNode())ns.push(w.currentNode);
+  ns.forEach(n=>{if(!re.test(n.data))return;re.lastIndex=0;const f=document.createDocumentFragment();let last=0;n.data.replace(re,(m,k,i)=>{f.append(n.data.slice(last,i));const a=document.createElement('abbr');a.title=AB[k];a.textContent=m;f.append(a);last=i+m.length});f.append(n.data.slice(last));n.replaceWith(f)})})}
+/* ---------- isometric pixel engine ---------- */
+const shade=(h,f)=>{const n=parseInt(h.slice(1),16);return`rgb(${Math.min(255,(n>>16)*f)|0},${Math.min(255,(n>>8&255)*f)|0},${Math.min(255,(n&255)*f)|0})`};
+const K={g1:'#5a7a4d',g2:'#537248',asph:'#2c2f36',conc:'#b4b8bf',white:'#eceef1',dark:'#2a2d34',glass:'#1b1e26',ac:'#4aa3ff',red:'#d8343b',blue:'#3b66d8',silver:'#c3c7cf',wood:'#6b4a35',leaf:'#3f6d42',leaf2:'#4b7d4b',amber:'#f2b33d',green:'#5fd46b'};
+function mk(id,W,H,xm,ym,hm){const host=document.getElementById(id),cv=host.querySelector('canvas');cv.width=W;cv.height=H;
+ const s=xm+ym,Z=Math.min(.92*W/(s*8),(H-12)/(s*4+hm*8)),ox=W/2+(ym-xm)*4*Z,oy=(H-(s*4+hm*8)*Z)/2+hm*8*Z;
+ const S={host,g:cv.getContext('2d'),W,H,q:[],L:[]};S.P=(x,y,z)=>[Math.round(ox+(x-y)*8*Z),Math.round(oy+(x+y)*4*Z-z*8*Z)];return S}
+function poly(S,p,c){const g=S.g;g.fillStyle=c;g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill()}
+function dbox(S,x,y,z,w,d,h,c){const P=S.P;
+ poly(S,[P(x,y+d,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x,y+d,z+h)],shade(c,.8));
+ poly(S,[P(x+w,y,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x+w,y,z+h)],shade(c,.62));
+ poly(S,[P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)],c);
+ const g=S.g,a=P(x,y+d,z+h),b=P(x+w,y+d,z+h),e=P(x+w,y,z+h);g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=1;g.beginPath();g.moveTo(a[0],a[1]+.5);g.lineTo(b[0],b[1]+.5);g.lineTo(e[0],e[1]+.5);g.stroke()}
+function box(S,x,y,z,w,d,h,c,k){S.q.push({k:k??(x+w/2+y+d/2+z*.02),f:()=>dbox(S,x,y,z,w,d,h,c)})}
+function add(S,k,f){S.q.push({k,f})}
+function flush(S){S.q.sort((a,b)=>a.k-b.k).forEach(o=>o.f());S.q=[]}
+function flat(S,x,y,w,d,c,z=0){const P=S.P;poly(S,[P(x,y,z),P(x+w,y,z),P(x+w,y+d,z),P(x,y+d,z)],c)}
+function island(S,x0,y0,x1,y1,c1=K.g1,c2=K.g2,side='#3d5636'){dbox(S,x0,y0,-.7,x1-x0,y1-y0,.7,side);for(let i=x0;i<x1;i++)for(let j=y0;j<y1;j++)flat(S,i,j,1,1,(i+j)%2?c1:c2)}
+function roadX(S,x0,x1,y,w=2.2){flat(S,x0,y,x1-x0,w,K.asph);for(let x=x0+.4;x<x1-.5;x+=1.6)flat(S,x,y+w/2-.06,.8,.12,'#e2b64a')}
+function roadY(S,y0,y1,x,w=2.2){flat(S,x,y0,w,y1-y0,K.asph);for(let y=y0+.4;y<y1-.5;y+=1.6)flat(S,x+w/2-.06,y,.12,.8,'#e2b64a')}
+function tree(S,x,y,s=1){const k=x+y+1.2;box(S,x+.4*s,y+.4*s,0,.3*s,.3*s,1*s,K.wood,k);box(S,x,y,1*s,1.1*s,1.1*s,1.1*s,K.leaf,k+.001);box(S,x+.25*s,y+.25*s,2.1*s,.6*s,.6*s,.5*s,K.leaf2,k+.002)}
+function car(S,x,y,dir,c,z=0,s=1){const L=2.2*s,B=1*s,k=dir==='x'?x+L/2+y+B/2:x+B/2+y+L/2;add(S,k-.01,()=>flat(S,x-.1,y+.1,dir==='x'?L+.2:B+.2,dir==='x'?B+.2:L+.2,'rgba(0,0,0,.28)',z));
+ if(dir==='x'){box(S,x,y,z+.15,L,B,.45*s,c,k);box(S,x+.25*L,y+.1*s,z+.15+.45*s,.5*L,.8*s,.32*s,K.glass,k+.001)}else{box(S,x,y,z+.15,B,L,.45*s,c,k);box(S,x+.1*s,y+.25*L,z+.15+.45*s,.8*s,.5*L,.32*s,K.glass,k+.001)}}
+function pkt(S,x,y,z,c=K.ac){add(S,99,()=>{const [px,py]=S.P(x,y,z);const g=S.g;g.fillStyle=c==K.ac?'rgba(74,163,255,.28)':'rgba(255,255,255,.15)';g.fillRect(px-4,py-4,8,8);g.fillStyle=c;g.fillRect(px-2,py-2,4,4);g.fillStyle='#fff';g.fillRect(px-1,py-2,2,1)})}
+const lerp=(pts,u)=>{u=Math.max(0,Math.min(.9999,u));const n=pts.length-1,i=Math.floor(u*n),f=u*n-i,a=pts[i],b=pts[i+1];return a.map((v,j)=>v+(b[j]-v)*f)};
+function wire(S,pts,c='#111',k=98){add(S,k,()=>{const g=S.g;g.strokeStyle=c;g.lineWidth=1;g.beginPath();pts.forEach((p,i)=>{const q=S.P(...p);i?g.lineTo(q[0]+.5,q[1]+.5):g.moveTo(q[0]+.5,q[1]+.5)});g.stroke()})}
+function cloud(S,x,y,z){const k=200;box(S,x,y,z,3,2,.7,'#f4f6f8',k);box(S,x+.6,y+.3,z+.7,1.8,1.3,.5,'#ffffff',k+1);box(S,x+2.2,y+.8,z+.2,1.4,1.4,.6,'#e9edf1',k+.5)}
+function tower(S,x,y,h=7){box(S,x,y,0,.45,.45,h,'#9aa0a8');box(S,x-.25,y-.25,h,.95,.95,.55,'#d5d8dd');box(S,x+.1,y+.1,h+.55,.25,.25,.9,'#9aa0a8')}
+function pill(S,cls,html){const e=document.createElement('div');e.className='pill '+(cls||'');e.innerHTML=html;S.host.appendChild(e);S.L.push(e);return e}
+function place(S,e,x,y,z){const [px,py]=S.P(x,y,z);e.style.left=(px/S.W*100)+'%';e.style.top=(py/S.H*100)+'%'}
+function setT(e,t){const s=e.querySelector('.t');if(s&&s.textContent!==t)s.textContent=t}
+function screen(S,x0,y,z0,w,h,c){const P=S.P;poly(S,[P(x0,y,z0),P(x0+w,y,z0),P(x0+w,y,z0+h),P(x0,y,z0+h)],c)}
+
+const scenes=[];
+function scene(id,W,H,xm,ym,hm,init,fn){const S=mk(id,W,H,xm,ym,hm);init(S);scenes.push({S,fn,vis:false});}
+
+/* HERO */
+scene('s-hero',480,200,22,18,6.5,S=>{S.a=pill(S,'w','Lab');S.b=pill(S,'b','<span class="t">OTA</span>');S.c=pill(S,'','Cloud');S.d=pill(S,'','Workshop');S.e=pill(S,'o','<span class="t">Charging</span><span class="bar"><i></i></span>');S.f=pill(S,'','Fleet')},(S,t)=>{
+ island(S,0,0,22,18);roadX(S,0,22,8.2);roadY(S,0,8.2,12.6);roadY(S,10.4,18,12.6);
+ box(S,1,1,0,5.5,4,3,K.white);flat(S,1,5,5.5,.02,'#9fc6ff',.8);for(let i=0;i<5;i++)box(S,1.4+i,5,1.6,.6,.05,.7,'#8fb8e6',6.2);box(S,2,1.6,3,1.4,1.2,.5,'#c3c7cf');
+ tower(S,17,2,7);cloud(S,6,-1,8.2);
+ box(S,2,12,0,5,4,3,'#a7abb3');screen(S,3,16,0,2.6,2,'#1b1e26');box(S,1.6,11.6,3,5.8,4.8,.3,'#7b8089');
+ for(let i=0;i<3;i++){box(S,16+i*1.8,11.6,0,.5,.45,2,K.white);add(S,99,()=>screen(S,16.1+i*1.8,12.06,1.1,.3,.6,'#5fd46b'))}
+ box(S,15.6,11.2,2.6,5.8,1.6,.25,'#3b3f47',40);car(S,16.6,12.7,'y',K.red);car(S,18.4,12.7,'y',K.white);
+ [[2,7],[8,1],[9.5,3],[8.5,14],[10,16],[20,6],[20.5,16],[14.5,3.5],[1,16.5]].forEach(p=>tree(S,...p,.9));
+ const u=(t*.09)%1,cx=-2+u*25;car(S,cx,8.4,'x',K.blue);const u2=(t*.07+.5)%1;car(S,24-u2*26,9.4,'x',K.silver);const v=(t*.06)%1;car(S,12.8,-2+v*21,'y',K.white);
+ const C=[7.5,0,8.6];const srcs=[[3.8,3,3.4],[17.2,2.2,8],[4.5,14,3.4],[18,12,2.9]];
+ srcs.forEach((p,i)=>{const ph=(t*.45+i*.25)%1;pkt(S,...lerp([p,[(p[0]+C[0])/2,(p[1]+C[1])/2,10],C],ph))});
+ const ph=(t*.6)%1;pkt(S,...lerp([[cx+1,8.9,1],[17.2,2.2,8]],ph));
+ place(S,S.a,3.8,3,3.8);place(S,S.b,17.2,2.2,9.2);place(S,S.c,7.5,0,9.6);place(S,S.d,4.5,14,3.8);place(S,S.e,18,12,3.6);place(S,S.f,cx+1,8.9,1.6);
+ const soc=(20+((t*6)%75))|0;setT(S.e,'Charging '+soc+'%');S.e.querySelector('i').style.width=soc+'%';
+ flush(S)});
+
+/* LAB */
+scene('s-lab',320,200,14,12,6,S=>{S.a=pill(S,'','Cycler · 1 s');S.b=pill(S,'w','Chamber 25 °C');S.c=pill(S,'b','<span class="t">3.900 V</span>')},(S,t)=>{
+ dbox(S,0,0,-.6,14,12,.6,'#9ba1aa');for(let i=0;i<14;i++)for(let j=0;j<12;j++)flat(S,i,j,1,1,(i+j)%2?'#e3e6ea':'#d9dce1');
+ box(S,0,0,0,14,.4,4.6,'#eef0f2',-5);box(S,0,0,0,.4,12,4.6,'#e2e5e9',-4);
+ add(S,-3,()=>{for(let i=0;i<3;i++)screen(S,6+i*2.6,.41,2,2,1.6,'#a9c9ee')});
+ box(S,1.5,1.2,0,2.6,1.6,5,'#2a2d34');
+ add(S,10,()=>{for(let r=0;r<6;r++)for(let c=0;c<4;c++){const on=Math.sin(t*3+r*1.7+c*2.3)>-.2;const [px,py]=S.P(1.8+c*.55,2.81,4.3-r*.65);S.g.fillStyle=on?(r%3?'#5fd46b':'#4aa3ff'):'#3d424b';S.g.fillRect(px,py,2,1)}});
+ box(S,5,1.2,0,3.6,2.4,3.6,K.white);
+ add(S,10,()=>{screen(S,5.5,3.61,.8,2.4,2.2,'#2b3440');for(let i=0;i<3;i++){screen(S,5.8+i*.75,3.62,1.1,.35,1.2,'#3fb8af');screen(S,5.8+i*.75,3.62,2.3,.35,.15,'#c3c7cf')}});
+ wire(S,[[4.1,2.4,.1],[4.6,3.2,.05],[5,3.2,.6]],'#e05252',11);wire(S,[[4.1,2.2,.1],[4.4,3.4,.05],[5,3.4,.4]],'#222',11);
+ box(S,1.6,7,0,4.4,1.8,1.5,'#f4f5f7');box(S,2.4,7.2,1.5,2.8,.2,1.6,'#1c1f26');box(S,3.6,7.4,1.5,.4,.4,.2,'#c3c7cf');box(S,3.3,9.6,0,1.2,1.2,1,'#5b6170');
+ const hrs=(t*.5)%12,f=TYPES[0].chart.f;
+ add(S,20,()=>{screen(S,2.5,7.41,1.6,2.6,1.4,'#0f1a2b');const g=S.g;g.strokeStyle='#4aa3ff';g.beginPath();for(let k=0;k<=40;k++){const h=Math.max(0,hrs-4+k*.1);const v=(f(h)-2.8)/1.4;const p=S.P(2.6+k*.06,7.42,1.7+v*1.2);k?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])}g.stroke()});
+ for(let i=0;i<3;i++){const ph=(t*.7+i/3)%1;pkt(S,...lerp([[2.8,2.9,2.4],[2.8,5,2.4],[3.8,7.3,2.6]],ph))}
+ tree(S,11.5,8,.8);box(S,9,8.5,0,2,1.6,.9,'#c3c7cf');box(S,9.2,8.7,.9,.5,.4,.6,'#3fb8af');box(S,9.9,8.7,.9,.5,.4,.6,'#3fb8af');
+ place(S,S.a,2.8,2,5.4);place(S,S.b,6.8,2.4,3.9);place(S,S.c,3.8,7.3,3.4);setT(S.c,f(hrs).toFixed(3)+' V');
+ flush(S)});
+
+/* BMS */
+scene('s-bms',320,200,15,12,6,S=>{S.a=pill(S,'b','BMS · 10 ms');S.b=pill(S,'w','<span class="t">Cell 3.71 V</span>');S.c=pill(S,'','<span class="t">SOC 72%</span> · estimated');S.d=pill(S,'o','<span class="t">I −86 A</span>')},(S,t)=>{
+ island(S,0,0,14,12,'#3a3e46','#363940','#24262b');
+ const prof=[[-.3,.5],[-.3,2],[.6,2.5],[3.4,2.8],[5.2,4.6],[9.8,4.6],[11.8,2.9],[14.3,2.5],[14.3,.5]],Y0=.8,Y1=10.6;
+ const ln=(pts,al,w=1,k=97)=>add(S,k,()=>{const g=S.g;g.strokeStyle=`rgba(235,242,255,${al})`;g.lineWidth=w;g.beginPath();pts.forEach((q,i)=>{const r=S.P(...q);i?g.lineTo(r[0]+.5,r[1]+.5):g.moveTo(r[0]+.5,r[1]+.5)});g.stroke()});
+ const side=y=>prof.map(q=>[q[0],y,q[1]]);ln(side(Y0),.3,1,-1);prof.forEach(q=>ln([[q[0],Y0,q[1]],[q[0],Y1,q[1]]],.25,1,-1));
+ [2.4,11.6].forEach(x=>{const c=y=>Array.from({length:17},(_,i)=>[x+1.1*Math.cos(i/16*6.283),y,.9+1.1*Math.sin(i/16*6.283)]);ln(c(Y0),.3,1,-1);ln(c(Y1),.75,1,97)});
+ ln(side(Y1),.75,1,97);ln([[5.4,Y1,4.4],[5.4,Y0,4.4]],.12,1,-1);
+ box(S,1,2,0,9.6,7.2,.6,'#454a54');const mods=[];
+ for(let i=0;i<4;i++)for(let j=0;j<2;j++){const x=1.4+i*2.3,y=2.4+j*3.5;mods.push([x+1,y+1.4]);box(S,x,y,.6,2,2.9,.9,K.silver);add(S,x+y+2.5,()=>{for(let c=0;c<4;c++)flat(S,x+.2,y+.3+c*.65,1.6,.12,'#9aa0a8',1.51)})}
+ box(S,11,4,0,2.2,1.9,1.1,'#25498f');box(S,11.3,4.3,1.1,.6,.6,.2,'#111');box(S,12.2,4.4,1.1,.6,.4,.15,'#111');
+ add(S,30,()=>{const on=Math.sin(t*8)>0;const p=S.P(12.6,5.9,.7);S.g.fillStyle=on?'#5fd46b':'#1b4a28';S.g.fillRect(p[0],p[1],2,2)});
+ box(S,9.8,5.2,.6,.6,.8,.5,K.amber);
+ mods.forEach(m=>wire(S,[[m[0],m[1],1.55],[m[0],5.85,1.9],[11.4,5.85,1.9],[11.6,5.6,1.2]],'#f2b33d',50));
+ mods.forEach((m,i)=>{const ph=(t*.9+i*.125)%1;pkt(S,...lerp([[m[0],m[1],1.6],[m[0],5.85,1.95],[11.4,5.85,1.95],[11.6,5.6,1.3]],ph))});
+ const I=Math.round(-60-50*Math.sin(t*.8)),soc=72-((t*.05)%5);
+ setT(S.b,'Cell '+(3.72+.03*Math.sin(t*.8)).toFixed(2)+' V');setT(S.c,'SOC '+soc.toFixed(1)+'%');setT(S.d,'I '+(I<0?'−':'')+Math.abs(I)+' A');
+ place(S,S.a,12.1,4.9,3);place(S,S.b,2.4,3.8,1.9);place(S,S.c,3.5,9.4,.9);place(S,S.d,10.1,5.6,1.4);
+ flush(S)});
+
+/* FIELD */
+scene('s-field',320,200,16,11,6,S=>{S.a=pill(S,'b','CAN logger · 100 ms');S.b=pill(S,'w','GPS')},(S,t)=>{
+ island(S,0,0,16,11);roadX(S,0,16,4.4,2.4);
+ [[1.5,1],[5,1.6],[9,.8],[13,1.5],[2,8.2],[7,8.6],[12.5,8]].forEach(p=>tree(S,...p,.9));
+ const u=(t*.12)%1,x=-2+u*19;
+ for(let k=1;k<26;k++){const px=x+.3-k*.28;if(px>0&&px<16)add(S,0,()=>flat(S,px,5.85,.14,.14,`rgba(74,163,255,${1-k/26})`))}
+ car(S,x,5.6,'x',K.white);const x2=17-((t*.09+.3)%1)*19;car(S,x2,4.5,'x','#7b8089');
+ box(S,14,8,0,.2,.2,4.5,'#8a8f97');add(S,60,()=>{const p=S.P(14.1,8.1,4.6);S.g.fillStyle='rgba(255,240,190,.9)';S.g.fillRect(p[0]-2,p[1],4,2)});
+ place(S,S.a,x+1.1,6.1,1.4);place(S,S.b,x+1.1,6.1,3.6);S.b.style.opacity=.55+.45*Math.sin(t*3);
+ flush(S)});
+
+/* OTA */
+scene('s-ota',320,200,16,12,8,S=>{S.a=pill(S,'','Carmaker cloud');S.b=pill(S,'b','<span class="t">Upload</span>');S.c=pill(S,'w','Cell tower')},(S,t)=>{
+ island(S,0,0,16,12);roadX(S,0,16,6.4,2.4);tower(S,11,2.2,6.5);cloud(S,2.5,-.5,6.5);
+ [[1.5,2.5],[6,1.5],[8,3.4],[14,4],[2,10],[8,10.2],[13,9.6]].forEach(p=>tree(S,...p,.9));
+ const u=(t*.08)%1,x=-2+u*19;car(S,x,7.6,'x',K.red);
+ const per=2.6,n=Math.floor(t/per),ph=(t%per)/per,lost=n%4===3;
+ const P1=[x+1,8.1,1.2],T=[11.2,2.4,7.4],C=[4,.5,7.2];
+ if(ph<.5)pkt(S,...lerp([P1,T],ph*2),lost?'#8b9099':K.ac);else if(!lost)pkt(S,...lerp([T,C],(ph-.5)*2));
+ setT(S.b,lost?'No signal · gap':'Upload · every 1 s–1 min');S.b.className='pill '+(lost?'o':'b');
+ place(S,S.a,4,.4,8);place(S,S.b,x+1,8.1,1.6);place(S,S.c,11.2,2.4,8.5);
+ flush(S)});
+
+/* FLEET */
+scene('s-fleet',320,200,16,14,4,S=>{S.a=pill(S,'','Fleet database');S.b=pill(S,'b','<span class="t">1,284 vehicles</span> · daily')},(S,t)=>{
+ island(S,0,0,16,14);roadX(S,0,16,4,1.6);roadX(S,0,16,10,1.6);roadY(S,0,14,5,1.6);roadY(S,0,14,11,1.6);
+ box(S,13.3,.4,0,2.4,3,3.8,'#2a2d34');add(S,50,()=>{for(let r=0;r<5;r++)for(let c=0;c<4;c++){const on=Math.sin(t*2+r*3+c)>-.5;const p=S.P(13.5+c*.55,3.41,.6+r*.65);S.g.fillStyle=on?'#4aa3ff':'#3d424b';S.g.fillRect(p[0],p[1],2,1)}});
+ [[1,1],[2.5,7],[8,1.2],[8.5,7],[1.5,12],[8,12.3],[13.5,6.8],[13.8,12.3]].forEach(p=>tree(S,...p,.75));
+ const cars=[];const cols=[K.white,K.red,K.blue,K.silver,'#1d1f24',K.white];
+ [[0,4.2,'x',.07],[1,10.2,'x',.05],[2,5.2,'y',.06],[3,11.2,'y',.045],[4,4.2,'x',.055],[5,10.2,'y',.065]].forEach(([i,c,d,sp],j)=>{
+  const u=(t*sp+j*.37)%1,p=-2+u*18;if(d==='x')car(S,p,c-.15,'x',cols[i],0);else car(S,c+.3,p,'y',cols[i]);cars.push(d==='x'?[p+1,c+.4]:[c+.8,p+1])});
+ cars.forEach((c,i)=>{const ph=(t*.35+i/cars.length)%1;if(ph<.6)pkt(S,...lerp([[c[0],c[1],1.2],[(c[0]+14.5)/2,(c[1]+2)/2,6],[14.5,1.9,4]],ph/.6))});
+ setT(S.b,(1284+Math.floor(t*3)).toLocaleString('en-US')+' vehicles');
+ place(S,S.a,14.5,1.9,4.6);place(S,S.b,8,8,3.2);
+ flush(S)});
+
+/* WORKSHOP */
+scene('s-workshop',320,200,14,12,6,S=>{S.a=pill(S,'','OBD-II / UDS');S.b=pill(S,'b','<span class="t">Snapshot</span>')},(S,t)=>{
+ dbox(S,0,0,-.6,14,12,.6,'#7b8089');for(let i=0;i<14;i++)for(let j=0;j<12;j++)flat(S,i,j,1,1,(i+j)%2?'#b8bcc3':'#b0b4bb');
+ box(S,0,0,0,14,.4,4.4,'#d3d6db',-5);box(S,0,0,0,.4,12,4.4,'#c7cbd1',-4);add(S,-3,()=>{screen(S,7,.41,0,5,3.6,'#5b6170');for(let i=1;i<6;i++)flat(S,7,.41,5,.02,'#4d525e',i*.6)});
+ flat(S,3,3.6,6,4,'#f2b33d');flat(S,3.2,3.8,5.6,3.6,'#b0b4bb');
+ const h=.2+1.3*(.5-.5*Math.cos(Math.min(1,(t%14)/4)*Math.PI))*((t%14)<10?1:Math.max(0,(12-(t%14))/2));
+ [[3.4,3.8],[3.4,7],[8.2,3.8],[8.2,7]].forEach(p=>box(S,p[0],p[1],0,.4,.4,3.2,'#d8343b'));
+ box(S,3.8,4.3,h,4.4,.2,.12,'#555',4);box(S,3.8,6.8,h,4.4,.2,.12,'#555',4);
+ box(S,4.4,4.9,h+.12,3.2,1.2,.25,'#40444d',5.5);car(S,3.6,4.5,'x',K.white,h+.3,1.75);
+ box(S,1,1,0,1.8,.8,1.4,'#d8343b');box(S,1.1,1.1,1.4,1.6,.6,.3,'#b02a30');
+ box(S,9.8,8,0,1.6,1.1,1.5,'#2a2d34');box(S,9.9,8.1,1.5,1.3,.9,.08,'#c3c7cf');
+ const snap=(t%5)<.35;box(S,9.9,8.1,1.58,1.3,.08,.8,snap?'#e9f2ff':'#1b1e26');
+ wire(S,[[9.9,8.4,1.6],[8.6,7.2,.6],[7.4,6.2,h+.6]],'#111',60);
+ box(S,11.5,3,0,1,1,.5,'#1d1f24');box(S,11.5,3,.5,1,1,.5,'#25272c');
+ setT(S.b,snap?'Snapshot saved':'SOH 91% · 0 DTC');
+ place(S,S.a,8.5,6.8,h+1.2);place(S,S.b,10.5,8.5,2.9);
+ flush(S)});
+
+/* CHARGING */
+scene('s-charging',320,200,15,12,9,S=>{S.a=pill(S,'','Charger back end · OCPP 60 s');S.p=[0,1,2].map(i=>pill(S,i===1?'o':'','<span class="t">0%</span><span class="bar"><i></i></span>'))},(S,t)=>{
+ island(S,0,0,15,12);flat(S,1,2.6,13,8.4,K.asph);
+ for(let i=0;i<5;i++)flat(S,1.6+i*2.9,4,.08,5.2,'#e6e8eb');
+ const xs=[2.2,5.3,8.4,11.5];xs.forEach(x=>{box(S,x,3,0,.7,.55,2.6,K.white);add(S,40,()=>screen(S,x+.15,3.56,1.4,.4,.7,'#1b1e26'))});
+ cloud(S,1.5,-1.4,6.2);[[13,1],[0,9.5],[13.4,10.5],[9,11]].forEach(p=>tree(S,...p,.8));
+ box(S,.6,10.8,0,.15,.15,4,'#7b8089');add(S,60,()=>{const p=S.P(.7,10.9,4.1);S.g.fillStyle='rgba(255,245,210,.95)';S.g.fillRect(p[0]-3,p[1],6,2)});
+ const cols=[K.white,K.blue,K.red];
+ [0,1,2].forEach(i=>{const x=xs[i]-.2;car(S,x,4.6,'y',cols[i]);wire(S,[[xs[i]+.35,3.55,1.2],[xs[i]+.4,4.3,.3],[x+.5,4.8,.6]],'#111',30);
+  const soc=Math.round(10+75*(1-Math.exp(-(((t*1.2+i*13)%40))/14)));setT(S.p[i],soc+'%');S.p[i].querySelector('i').style.width=soc+'%';place(S,S.p[i],x+.5,5.7,i%2?2.9:1.6);
+  const ph=(t*.4+i/3)%1;pkt(S,...lerp([[xs[i]+.35,3.3,2.7],[xs[i]/2+1.5,1.5,6],[3,-.4,6.4]],ph))});
+ place(S,S.a,3,-.4,7.6);
+ flush(S)});
+
+/* ---------- loop ---------- */
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const io=new IntersectionObserver(es=>es.forEach(e=>{const s=scenes.find(s=>s.S.host===e.target);if(s)s.vis=e.isIntersecting}));
+scenes.forEach(s=>io.observe(s.S.host));
+const frame=ms=>{const t=ms/1000;scenes.forEach(s=>{if(s.vis||!s.drawn){s.S.g.clearRect(0,0,s.S.W,s.S.H);s.fn(s.S,still?6:t);s.drawn=true}});if(!still)requestAnimationFrame(frame)};
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
+
+{% endraw %}
