@@ -16,7 +16,7 @@ description: "Battery safety, lifetime prediction and physics-informed ML: Open 
   <div class="sec-head"><h2>Projects</h2></div>
   <div class="proj-list">
     {% assign ps = site.data.projects | where: "area", "battery" %}
-    {% for p in ps %}{% include project-card.html p=p big=forloop.first %}{% endfor %}
+    {% for p in ps %}{% include project-card.html p=p compact=true %}{% endfor %}
   </div>
 </section>
 
