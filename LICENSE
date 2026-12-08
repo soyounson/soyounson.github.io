@@ -1,3 +1,29 @@
+Copyright (c) 2026 Soyoun Son. All rights reserved.
+
+This repository holds two kinds of material under different terms.
+
+1. Blog content: all rights reserved.
+   The posts, pages, text, images, figures, diagrams, photos and other original
+   content written or made by Soyoun Son (including everything in _posts/,
+   images/, projects/ and the site's pages) are protected by copyright and are
+   NOT covered by the MIT License below. You may link to them and quote short
+   passages with attribution and a link back, as allowed by fair use / fair
+   dealing. Any other copying, republishing, translation or reuse, in whole or
+   in part, needs prior written permission from Soyoun Son.
+
+   Some projects linked from this blog live in their own repositories under
+   their own licenses (for example MIT for code and CC BY 4.0 for content);
+   those licenses apply to those repositories, not to this blog.
+
+2. Site theme code: MIT License.
+   The Jekyll theme code (layouts, includes, Sass and configuration) is based on
+   Jekyll Now by Barry Clark and is used under the MIT License below. The same
+   license applies to changes Soyoun Son made to that theme code.
+
+Third-party libraries, fonts and images keep their own licenses.
+
+-------------------------------------------------------------------------------
+
 The MIT License (MIT)
 
 Copyright (c) 2015 Barry Clark
