@@ -17,7 +17,7 @@
   <body>
     <nav class="gnav" aria-label="Main">
       <div class="gnav-in">
-        <a class="brand" href="{{ site.baseurl }}/">{{ site.name }}</a>
+        <a class="brand" href="{{ site.baseurl }}/"><img class="brand-icon" src="{{ site.baseurl }}/favicon.svg" alt="" width="22" height="22">{{ site.name }}</a>
         <div class="gnav-links">
           {%- assign area = page.area -%}
           {%- if page.layout == "post" -%}{%- assign area = page.section | default: "data-science" -%}{%- endif -%}
