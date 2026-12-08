@@ -13,7 +13,7 @@ layout: default
     </div>
   </header>
 
-  {% if p.video %}<figure class="proj-hero"><video style="display:block;width:100%;max-width:100%;height:auto" controls playsinline preload="metadata" poster="{{ site.baseurl }}{{ p.poster | default: p.image }}">
+  {% if p.video %}<figure class="proj-hero"><video style="display:block;width:100%;max-width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#000" controls playsinline preload="metadata" poster="{{ site.baseurl }}{{ p.poster | default: p.image }}">
     <source src="{{ site.baseurl }}{{ p.video }}" type="video/mp4">
     {% if p.subtitles %}<track kind="subtitles" src="{{ site.baseurl }}{{ p.subtitles }}" srclang="en" label="English" default>{% endif %}
     <a href="{{ site.baseurl }}{{ p.video }}">Download the video</a>
