@@ -109,6 +109,22 @@ button { font: inherit; color: inherit; }
 .proj-tag { font-size: clamp(17px, 2vw, 21px); color: var(--ink-2); margin: 0 0 10px; line-height: 1.4; }
 .proj-sum { color: var(--muted); margin: 0; }
 .proj-hl { margin: 14px 0 0; padding-left: 20px; color: var(--ink-2); font-size: 15px; display: grid; gap: 4px; }
+/* compact project card: same size and layout as the Battery note cards */
+.proj-list:has(.compact) { gap: 16px; }
+.proj-card.compact { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); border-radius: 22px; }
+.proj-card.compact .proj-media { background: #1b2530; }
+.proj-card.compact .proj-media img { aspect-ratio: 16 / 10; object-position: center; }
+.proj-card.compact .proj-body { padding: clamp(20px, 2.6vw, 28px); display: flex; flex-direction: column; }
+.proj-card.compact .proj-body h3 { font-size: clamp(21px, 2.4vw, 26px); line-height: 1.2; }
+.proj-card.compact .proj-tag { font-size: 17px; margin: 0 0 8px; }
+.proj-card.compact .proj-sum { font-size: 15px; line-height: 1.55; margin: 0 0 12px; word-break: keep-all; }
+.proj-card.compact .tags { margin: 0 0 14px; }
+.proj-card.compact .btns { margin-top: auto; gap: 10px; }
+.proj-card.compact .proj-sum { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+.proj-card.compact .tags { flex-wrap: wrap; }
+.proj-card.compact .btn { padding: 8px 18px; font-size: 15px; }
+.proj-card.compact .link { font-size: 15px; }
+@media (min-width: 761px) { .proj-card.compact, .note-card { min-height: 400px; } }
 /* Battery notes: smaller cousin of .proj-card, picture left, longer summary right */
 .note-list { display: grid; gap: 16px; }
 .note-card { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); background: var(--card); border-radius: 22px; overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--glass-line); transition: transform .25s ease; }
@@ -221,6 +237,7 @@ button { font: inherit; color: inherit; }
   .proj-card.big .proj-media img { aspect-ratio: 16 / 10; }
   .post-grid { grid-template-columns: 1fr; }
   .note-card { grid-template-columns: 1fr; }
+  .proj-card.compact { grid-template-columns: 1fr; }
   .pn { grid-template-columns: 1fr; }
   .pn .pn-next { grid-column: 1; }
 }
