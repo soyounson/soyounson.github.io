@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.400 --> 00:00:02.900
+Tonight's field trip: inside an electric car's battery.
+
+00:00:03.000 --> 00:00:04.900
+Shrink mode on. Hold on tight!
+
+00:00:05.000 --> 00:00:06.900
+Now we're about a million times smaller. Next stop: under the car.
+
+00:00:07.300 --> 00:00:09.800
+The battery pack lies flat under the floor, and right now it's fast charging.
+
+00:00:09.900 --> 00:00:12.300
+First, a visit to the BMS: the Battery Management System.
+
+00:00:12.800 --> 00:00:15.600
+The BMS reads every cell's voltage, the current and the temperature.
+
+00:00:15.700 --> 00:00:18.700
+It estimates SOC, the State of Charge, and SOH, the State of Health.
+
+00:00:19.200 --> 00:00:21.800
+Welcome to the pack: modules wired in series, about 400 volts.
+
+00:00:21.900 --> 00:00:24.300
+Orange means high voltage. Let's drop into a module.
+
+00:00:24.800 --> 00:00:27.400
+A module is a group of cells joined by copper busbars.
+
+00:00:27.500 --> 00:00:29.800
+Let's dive into one cell!
+
+00:00:30.400 --> 00:00:33.400
+We're inside a lithium-ion cell, floating in electrolyte.
+
+00:00:33.500 --> 00:00:36.400
+Graphite anode on the left, NMC cathode on the right, a separator in between.
+
+00:00:36.500 --> 00:00:39.700
+While charging, lithium ions swim from the cathode to the anode.
+
+00:00:40.300 --> 00:00:42.600
+Uh oh. We're charging too fast, so lithium is plating on the anode.
+
+00:00:42.700 --> 00:00:44.400
+Reversing for a closer look... beep, beep...
+
+00:00:44.500 --> 00:00:46.800
+Ouch! A lithium dendrite just poked us in the rear!
+
+00:00:47.100 --> 00:00:49.900
+Escape! Back out through the cell, module, pack and car!
+
+00:00:50.300 --> 00:00:53.400
+Back to full size, with one small bandage.
+
+00:00:53.600 --> 00:00:57.000
+Dendrites can pierce the separator and short the cell. That's why the BMS limits charging current.
