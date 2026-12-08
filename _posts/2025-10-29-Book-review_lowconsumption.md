@@ -2,6 +2,8 @@
 layout: post
 title: Book Review - 저소비생활 (低コスト生活)
 section: book
+description: "가제노타미의 『저소비 생활』 북리뷰. 돈뿐 아니라 시간과 마음, 에너지를 덜 소비하며 멈추고 내려놓는 법에 대해."
+image: /images/low_consumption.jpg
 ---
 ### Book Review - 低コスト生活 by かぜのたみ
 

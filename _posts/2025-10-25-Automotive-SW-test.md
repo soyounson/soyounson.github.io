@@ -1,7 +1,9 @@
 ---
 layout: post
-title: Automotive-SW-testing
+title: "Automotive software testing"
 section: data-science
+lang: en-US
+description: "Automotive software testing: verification and validation (V&V), testing levels, standards such as ISO 26262, ASPICE, MISRA and AUTOSAR, and a test-driven development (TDD) example."
 ---
 
 Automotive SW testing?

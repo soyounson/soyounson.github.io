@@ -2,6 +2,7 @@
 layout: post
 title: Book Review - 가끔 살아 내는 게 엉망이어도 괜찮아
 section: book
+description: "윤글의 『가끔 살아 내는 게 엉망이어도 괜찮아』 북리뷰. 단단한 마음은 상처받지 않는 것이 아니라 결국 다시 회복해 내는 것이라는 구절과 함께."
 ---
 
 ### Book Review - 가끔 살아 내는 게 엉망이어도 괜찮아 by 윤글

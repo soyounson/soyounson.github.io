@@ -3,6 +3,8 @@ layout: project
 title: SharkGuard California
 slug: sharkguard
 permalink: /projects/sharkguard/
+description: "Seasonal shark-incident risk for California beaches: a 0-100 score by beach and date from 202 CDFW incident records, with satellite-tagged shark tracks on a relief map."
+image: /images/projects/sharkguard-hero.jpg
 ---
 
 ## The question

@@ -3,6 +3,8 @@ layout: project
 title: Chanterelle hunting spots
 slug: chanterelle-hunting-spots
 permalink: /projects/chanterelle-hunting-spots/
+description: "When and where golden chanterelles fruit in Europe, the USA and Canada: about 112,000 GBIF records mapped by month, next to local rain and temperature."
+image: /images/projects/chanterelle-hero.jpg
 ---
 
 ## The question

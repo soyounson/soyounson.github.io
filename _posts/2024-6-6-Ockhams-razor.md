@@ -1,8 +1,8 @@
 ---
 layout: post
-title: Occam's razor
-
+title: "Occam's razor (오컴의 면도날)"
 section: data-science
+description: "오컴의 면도날(Occam's razor)이 머신러닝에서 뜻하는 것: 성능이 같다면 단순한 모델을 골라 과적합을 막고 일반화를 높인다는 원칙을 정리했다."
 ---
 
 ### 오컴의 면도날 법칙 (Occam's razor or Ockham's razor)

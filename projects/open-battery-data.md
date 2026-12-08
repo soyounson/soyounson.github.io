@@ -3,6 +3,8 @@ layout: project
 title: Open Battery Data
 slug: open-battery-data
 permalink: /projects/open-battery-data/
+description: "A checked catalogue of 20 open EV and lithium-ion battery datasets for degradation, thermal runaway and fire risk, on an interactive globe with what each records and how to download it."
+image: /images/projects/open-battery-data-hero.jpg
 ---
 
 ## The question

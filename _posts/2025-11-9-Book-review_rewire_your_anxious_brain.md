@@ -2,13 +2,15 @@
 layout: post
 title: Book Review - 불안할 땐 뇌 과학 
 section: book
+description: "『불안할 땐 뇌과학』(Rewire Your Anxious Brain) 북리뷰. 편도체와 피질에서 시작되는 불안을 뇌과학으로 이해하고 다스리는 법."
+image: /images/Rewirebrain01.png
 ---
 
 ### Book Review - Rewire your anxious brain by Aditi Nerurkar
 
 책에도 가을이 왔다. 
 <p align="center">
-<img src="/images/Rewirebrain01.jpg" width="500">
+<img src="/images/Rewirebrain01.png" width="500">
 </p>
 
 

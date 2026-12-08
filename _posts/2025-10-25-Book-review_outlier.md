@@ -1,7 +1,9 @@
 ---
 layout: post
-title: Book Review - Outlier 
+title: "Book Review - 아웃라이어 (Outliers)"
 section: book
+description: "말콤 글래드웰의 『아웃라이어』 북리뷰. 불확실성에 관심 많은 데이터 사이언티스트가 읽은, 성공을 만드는 기회와 환경에 대한 이야기."
+image: /images/outlier.jpg
 ---
 ### Book Review - Outlier by Malcolm Gladwell 
 

@@ -2,6 +2,7 @@
 layout: post
 title: Objective function, Cost function, Loss function
 section: data-science
+description: "목적함수(objective function), 비용함수(cost function), 손실함수(loss function)는 같은 개념일까? 세 용어의 차이와 쓰임을 정리했다."
 ---
 ### 목적함수 vs 손실함수 (objective function vs cost function), 둘의 차이점은?
 

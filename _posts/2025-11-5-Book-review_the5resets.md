@@ -2,6 +2,7 @@
 layout: post
 title: Book Review - 회복 탄력성의 뇌과학
 section: book
+description: "아디티 네루카의 『회복 탄력성의 뇌과학』(The 5 Resets) 북리뷰. 꺾이지 않고 유연하게 살아가기 위해 천천히, 스스로에게 너그럽게 변화하는 법."
 ---
 
 ### Book Review - The 5 resets: rewire your brain & body for less stress by Aditi Nerurkar
