@@ -3,6 +3,29 @@
 # Set area: battery or data-science to pick the page it appears on.
 # and (optional) a case-study page under projects/<slug>.md with layout: project.
 
+- slug: into-the-cell
+  area: battery
+  title: "A Magic School Bus Tribute: Into the Cell of an EV"
+  tagline: A one-minute animated field trip from the BMS down to the lithium dendrites growing on the anode.
+  date: Dec 2026
+  image: /images/projects/into-the-cell-hero.jpg
+  thumb: /images/projects/into-the-cell-thumb.jpg
+  video: /images/battery/into-the-cell.mp4
+  poster: /images/battery/into-the-cell-poster.jpg
+  subtitles: /images/battery/into-the-cell.en.vtt
+  summary: >-
+    I grew up watching The Magic School Bus and always wished that bus could drive into an electric car.
+    So I made one with Claude: a tiny shuttle shrinks, travels through the BMS, pack, module and cell,
+    floats in the electrolyte, and gets poked by a lithium dendrite on its way out.
+  highlights:
+    - 57-second 1080p video with sound effects and English subtitles
+    - Route EV, BMS, pack, module, cell, anode, with every stage labelled and abbreviations spelled out
+    - Shows why fast or cold charging plates lithium, grows dendrites and can short a cell
+    - Made entirely with code (canvas frames, synthesized audio, ffmpeg) and released under MIT
+  tags: [Video, Animation, BMS, Li-ion cell, Dendrites, Battery safety]
+  code: https://github.com/soyounson/soyounson.github.io/tree/master/images/battery/into-the-cell-src
+  page: /projects/into-the-cell/
+
 - slug: open-battery-data
   area: battery
   title: Open Battery Data

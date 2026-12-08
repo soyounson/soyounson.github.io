@@ -13,7 +13,12 @@ layout: default
     </div>
   </header>
 
-  {% if p.image %}<figure class="proj-hero"><a href="{{ p.live | default: p.code }}"><img src="{{ site.baseurl }}{{ p.image }}" alt="{{ p.title }} screenshot"></a></figure>{% endif %}
+  {% if p.video %}<figure class="proj-hero"><video controls playsinline preload="metadata" poster="{{ site.baseurl }}{{ p.poster | default: p.image }}">
+    <source src="{{ site.baseurl }}{{ p.video }}" type="video/mp4">
+    {% if p.subtitles %}<track kind="subtitles" src="{{ site.baseurl }}{{ p.subtitles }}" srclang="en" label="English" default>{% endif %}
+    <a href="{{ site.baseurl }}{{ p.video }}">Download the video</a>
+  </video></figure>
+  {% elsif p.image %}<figure class="proj-hero"><a href="{{ p.live | default: p.code }}"><img src="{{ site.baseurl }}{{ p.image }}" alt="{{ p.title }} screenshot"></a></figure>{% endif %}
 
   <ul class="tags">{% for t in p.tags %}<li>{{ t }}</li>{% endfor %}</ul>
 
