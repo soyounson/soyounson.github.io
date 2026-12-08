@@ -6,6 +6,10 @@
     <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
     <title>{% if page.title %}{{ page.title }} · {% endif %}{{ site.name }}</title>
+    <link rel="icon" href="{{ site.baseurl }}/favicon.ico" sizes="48x48">
+    <link rel="icon" href="{{ site.baseurl }}/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="{{ site.baseurl }}/favicon-32x32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="{{ site.baseurl }}/apple-touch-icon.png">
     <link rel="stylesheet" type="text/css" href="{{ site.baseurl }}/style.css" />
     <link rel="alternate" type="application/rss+xml" title="{{ site.name }} - {{ site.description }}" href="{{ site.baseurl }}/feed.xml" />
   </head>
