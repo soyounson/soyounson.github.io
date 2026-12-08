@@ -20,6 +20,16 @@ This repository holds two kinds of material under different terms.
    Jekyll Now by Barry Clark and is used under the MIT License below. The same
    license applies to changes Soyoun Son made to that theme code.
 
+3. Exception: "Into the Cell" video post: MIT License.
+   The post _posts/2026-12-08-into-the-cell.md, its media in images/battery/
+   (into-the-cell.mp4, into-the-cell.en.vtt, into-the-cell.jpg,
+   into-the-cell-poster.jpg) and its source code in
+   images/battery/into-the-cell-src/ are released under the MIT License below,
+   with "Copyright (c) 2026 Soyoun Son" in place of the theme's copyright line.
+   This applies to these files only; the rest of the blog content stays under
+   section 1. The Magic School Bus is mentioned only as inspiration; its name
+   belongs to its owners and is not licensed here.
+
 Third-party libraries, fonts and images keep their own licenses.
 
 -------------------------------------------------------------------------------

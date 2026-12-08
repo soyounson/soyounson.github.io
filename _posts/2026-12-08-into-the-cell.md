@@ -45,3 +45,4 @@ The shuttle got away with a bandage. Cells aren't always that lucky.
 - The cell cross-section is an illustration and not to scale. Real electrodes are packed tight, with electrolyte filling the pores, not open space to float in.
 - The whole video, including the sound effects and subtitles, was generated with code (HTML canvas frames, synthesized audio, ffmpeg).
 - The shuttle and all the artwork are original. This is a personal tribute to a show I loved, and it isn't affiliated with *The Magic School Bus* or its owners.
+- License: this post, the video, the subtitles and the [source code](https://github.com/soyounson/soyounson.github.io/tree/master/images/battery/into-the-cell-src) are released under the [MIT License](https://github.com/soyounson/soyounson.github.io/blob/master/LICENSE) (section 3). Feel free to reuse them with credit.
