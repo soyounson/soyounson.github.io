@@ -145,6 +145,7 @@ button { font: inherit; color: inherit; }
 .entry li + li { margin-top: .35em; }
 .entry li > ul, .entry li > ol { margin-top: .35em; }
 .entry img { border-radius: 12px; }
+.entry video { display: block; width: 100%; height: auto; border-radius: 12px; background: #000; }
 .entry p[align="center"] img, .entry center img { display: inline-block; }
 .entry blockquote { margin: 1.4em 0 0; padding: 14px 20px; border-left: 3px solid var(--accent); background: var(--bg-alt); border-radius: 0 12px 12px 0; color: var(--ink-2); }
 .entry blockquote p:first-child { margin-top: 0; }
