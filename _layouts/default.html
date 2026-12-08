@@ -5,10 +5,11 @@
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-    <link rel="icon" href="{{ site.baseurl }}/favicon.ico" sizes="48x48">
-    <link rel="icon" href="{{ site.baseurl }}/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="{{ site.baseurl }}/favicon-32x32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="{{ site.baseurl }}/apple-touch-icon.png">
+    <link rel="icon" href="{{ site.baseurl }}/favicon.ico?v=bird" sizes="48x48">
+    <link rel="icon" href="{{ site.baseurl }}/favicon.svg?v=bird" type="image/svg+xml">
+    <link rel="icon" href="{{ site.baseurl }}/favicon-32x32.png?v=bird" type="image/png" sizes="32x32">
+    <link rel="icon" href="{{ site.baseurl }}/favicon-16x16.png?v=bird" type="image/png" sizes="16x16">
+    <link rel="apple-touch-icon" href="{{ site.baseurl }}/apple-touch-icon.png?v=bird">
     <link rel="stylesheet" type="text/css" href="{{ site.baseurl }}/style.css?v={{ site.time | date: '%s' }}" />
     <link rel="alternate" type="application/rss+xml" title="{{ site.name }} - {{ site.description }}" href="{{ site.baseurl }}/feed.xml" />
   </head>
@@ -16,7 +17,7 @@
   <body>
     <nav class="gnav" aria-label="Main">
       <div class="gnav-in">
-        <a class="brand" href="{{ site.baseurl }}/"><img class="brand-icon" src="{{ site.baseurl }}/favicon.svg" alt="" width="22" height="22">{{ site.name }}</a>
+        <a class="brand" href="{{ site.baseurl }}/"><img class="brand-icon" src="{{ site.baseurl }}/favicon.svg?v=bird" alt="" width="22" height="22">{{ site.name }}</a>
         <div class="gnav-links">
           {%- assign area = page.area -%}
           {%- if page.layout == "post" -%}{%- assign area = page.section | default: "data-science" -%}{%- endif -%}

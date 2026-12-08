@@ -47,7 +47,7 @@ button { font: inherit; color: inherit; }
 .gnav-in { max-width: 1080px; margin: 0 auto; height: 52px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .brand { color: var(--ink); font-weight: 600; font-size: 17px; white-space: nowrap; }
 .brand:hover { text-decoration: none; }
-.brand-icon { width: 22px; height: 22px; margin-right: 7px; vertical-align: -4px; }
+.brand-icon { width: 22px; height: 22px; image-rendering: pixelated; margin-right: 7px; vertical-align: -4px; }
 .gnav-links { display: flex; gap: 26px; font-size: 14px; }
 .gnav-links a { color: var(--ink); opacity: .78; }
 .gnav-links a:hover { opacity: 1; text-decoration: none; }
