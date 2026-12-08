@@ -1,11 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ page.lang | default: site.lang | default: "en" }}">
   <head>
     {% include meta.html %}
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-    <title>{% if page.title %}{{ page.title }} · {% endif %}{{ site.name }}</title>
     <link rel="icon" href="{{ site.baseurl }}/favicon.ico" sizes="48x48">
     <link rel="icon" href="{{ site.baseurl }}/favicon.svg" type="image/svg+xml">
     <link rel="icon" href="{{ site.baseurl }}/favicon-32x32.png" type="image/png" sizes="32x32">

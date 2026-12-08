@@ -1,7 +1,8 @@
 ---
 layout: post
-title: Hyper parameter vs parameter
+title: "Hyperparameter vs parameter"
 section: data-science
+description: "하이퍼파라미터와 파라미터의 차이: 학습 중 데이터로 조정되는 모델 내부 값과 사람이 정하는 설정값, 그리고 우리가 튜닝해야 하는 것은 무엇인지 정리했다."
 ---
 ### Hyperparamter vs parameter, 우리가 튜닝해야 하는 것은?
 

@@ -9,9 +9,21 @@ name: Derd (Data nerd)
 # Short bio or description (displayed in the header)
 description: moving forward step by step
 
-# Search / social defaults (used in _includes/meta.html; not shown on the page)
-seo_description: "Applied scientist working on battery safety, lifetime prediction and physics-informed ML. Projects: Open Battery Data, a map and catalogue of open EV and lithium-ion battery datasets (degradation, thermal runaway, fire), SharkGuard, seasonal shark-incident risk for California beaches, and Chanterelle hunting spots, a map of when and where chanterelles fruit."
-og_image: /images/projects/open-battery-data-hero.jpg
+# Search / social settings, read by jekyll-seo-tag ({% seo %} in _includes/meta.html).
+# title: site name in search results and browser tabs. tagline: home page title suffix.
+title: Derd (Data nerd)
+tagline: "Soyoun Son on battery safety, lifetime prediction and physics-informed ML"
+lang: en-US
+author:
+  name: Soyoun Son
+  url: https://soyounson.github.io/about/
+social:
+  name: Soyoun Son
+  links:
+    - https://github.com/soyounson
+    - https://www.linkedin.com/in/soyounson/
+logo: /apple-touch-icon.png
+
 
 # URL of your avatar or profile pic (you could use your GitHub profile pic)
 avatar: 
@@ -77,10 +89,23 @@ kramdown:
 sass:
   style: :expanded # You might prefer to minify using :compressed
 
-# Use the following plug-ins
-gems:
-  - jekyll-sitemap # Create a sitemap using the official Jekyll sitemap gem
+# Use the following plug-ins (all supported on GitHub Pages)
+plugins:
+  - jekyll-seo-tag # <title>, description, canonical, Open Graph, Twitter card and JSON-LD
+  - jekyll-sitemap # Sitemap; the hand-written sitemap.xml takes precedence so project sites stay listed
   - jekyll-feed # Create an Atom feed using the official Jekyll feed gem
+
+# Front matter defaults: share image for every page, Korean for posts (English posts override lang)
+defaults:
+  - scope:
+      path: ""
+    values:
+      image: /images/projects/open-battery-data-hero.jpg
+  - scope:
+      path: ""
+      type: posts
+    values:
+      lang: ko-KR
 
 # Exclude these files from your production _site
 exclude:
@@ -89,3 +114,4 @@ exclude:
   - LICENSE
   - README.md
   - CNAME
+  - note.md

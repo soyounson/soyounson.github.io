@@ -2,6 +2,7 @@
 layout: post
 title: Multivariate vs Multivariable
 section: data-science
+description: "Multivariate(다변량)와 Multivariable(다변수)는 어떻게 다를까? uni-/multi- 구분과 변수 유형을 예시와 함께 정리했다."
 ---
 
 ### Multivariate (다변량) vs Multivariable (다변수)란?
