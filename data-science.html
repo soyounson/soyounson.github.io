@@ -16,7 +16,7 @@ description: "Data science projects and notes: SharkGuard California (seasonal s
   <div class="sec-head"><h2>Projects</h2></div>
   <div class="proj-list">
     {% assign ps = site.data.projects | where: "area", "data-science" %}
-    {% for p in ps %}{% include project-card.html p=p %}{% endfor %}
+    {% for p in ps %}{% include project-card.html p=p compact=true %}{% endfor %}
   </div>
 </section>
 
