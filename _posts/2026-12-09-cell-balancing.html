@@ -1,0 +1,622 @@
+---
+layout: null
+title: "Cell balancing: why is it needed, and how does it work?"
+section: battery
+lang: en-US
+permalink: /cell-balancing/
+description: "Why cells in an EV battery pack drift apart, how passive and active cell balancing work, what balancing data tells an analyst, and the electrochemistry behind a low-voltage cell: SEI growth, lithium plating, cathode cracking and internal micro short circuits."
+image: /images/battery/cell-balancing.jpg
+thumb: /images/battery/cell-balancing.jpg
+tagline: "Why series cells drift apart, how passive and active balancing work, and what a low cell is telling you."
+summary: "A pack is only as good as its extreme cells. This note explains passive and active balancing with animated scenes, shows how balancing data reveals low-capacity, self-discharge and high-resistance cells, and animates the electrochemistry behind each root cause, with references."
+tags: [Cell balancing, BMS, Anomaly detection, Degradation, Self-discharge]
+excerpt: "An EV battery pack is around a hundred cell groups wired in series, and no two of them are exactly alike. Cell balancing is how the BMS keeps them in step."
+---
+{% raw %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cell balancing: why is it needed, and how does it work? · Derd (Data nerd)</title>
+<meta name="description" content="Why cells in an EV battery pack drift apart, how passive and active cell balancing work, what balancing data tells an analyst, and the electrochemistry behind a low-voltage cell: SEI growth, lithium plating, cathode cracking and internal micro short circuits.">
+<link rel="canonical" href="https://soyounson.github.io/cell-balancing/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, precise, product-launch clarity; an engineer explaining to a curious reader
+   IDEA: a spec sheet for each data source, like a car configurator page that scrolls feature by feature
+   PICTURE: tiny isometric pixel worlds where each data source is shown being collected, packets moving
+   COLOUR and TYPE: white / true black, graphite ink, one Apple blue accent; SF system stack with Inter fallback
+   LAYOUT: big hero scene, then one full-width band per data type: scene + chart side by side, specs and variables below */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#000000);--ink:light-dark(#1d1d1f,#f5f5f7);--mut:light-dark(#6e6e73,#a1a1a6);
+--sf:light-dark(#f5f5f7,#161617);--ln:light-dark(#d2d2d7,#333336);--ac:light-dark(#0071e3,#2997ff);
+--acs:light-dark(#e8f1fc,#0b2340);--grid:light-dark(#ececf0,#26262a);--truth:light-dark(#c7c7cc,#48484a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",system-ui,sans-serif;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5.4vw,56px);line-height:1.05;font-weight:700}
+h2{font-size:clamp(28px,3.6vw,40px);line-height:1.08;font-weight:700}
+h3{font-size:19px;line-height:1.3;font-weight:600}
+p{margin:0 0 1em;max-width:68ch}
+a{color:var(--ac)}
+.wrap{max-width:1180px;margin:0 auto}
+.band{padding:clamp(40px,6vw,96px) max(5vw,16px)}
+.alt{background:var(--sf)}
+.lead{font-size:clamp(18px,2vw,21px);color:var(--mut);line-height:1.5;max-width:60ch}
+.kick{color:var(--ac);font-weight:600;font-size:17px;margin-bottom:10px}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.8) blur(18px);-webkit-backdrop-filter:saturate(1.8) blur(18px);border-bottom:1px solid var(--ln)}
+nav .scroll{display:flex;gap:22px;padding:12px max(5vw,16px);max-width:1180px;margin:0 auto;font-size:13px;white-space:nowrap;scrollbar-width:none}
+nav a{color:var(--mut);text-decoration:none}nav a:hover{color:var(--ink)}nav b{color:var(--ink);font-weight:600;margin-right:8px;flex:none}
+.scene{position:relative;aspect-ratio:16/10;border-radius:22px;overflow:hidden;background:linear-gradient(180deg,#1b2530,#2a3a3f);box-shadow:0 1px 0 rgba(255,255,255,.04) inset}
+.scene.hero{aspect-ratio:12/5}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+.pill{position:absolute;transform:translate(-50%,-100%);background:rgba(18,18,20,.82);color:#fff;font:600 12px/1 -apple-system,BlinkMacSystemFont,"Inter",sans-serif;padding:6px 10px;border-radius:999px;white-space:nowrap;pointer-events:none;backdrop-filter:blur(6px)}
+.pill.b{background:#2f6fe0}.pill.o{background:#f2b33d;color:#1d1d1f}.pill.w{background:rgba(255,255,255,.92);color:#1d1d1f}
+.pill .bar{display:inline-block;width:46px;height:7px;border-radius:9px;background:rgba(255,255,255,.22);margin-left:7px;vertical-align:1px;overflow:hidden}
+.pill .bar i{display:block;height:100%;background:#5fd46b;border-radius:9px}
+.stamp{position:absolute;right:14px;top:14px;font:600 12px/1 -apple-system,"Inter",sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:7px 11px;border-radius:999px}
+.hero-grid{display:grid;gap:clamp(24px,4vw,48px)}
+.axes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:28px}
+.card{background:var(--bg);border-radius:18px;padding:22px 22px 18px}
+.alt .card{background:var(--bg)}.band:not(.alt) .card{background:var(--sf)}
+.card p{color:var(--mut);margin:6px 0 0;font-size:16px}
+.big{font-size:28px;font-weight:700;letter-spacing:-.02em;color:var(--ac);line-height:1}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cfig{position:relative;height:250px}.cfig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;touch-action:pan-y}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;font-weight:600;padding:5px 8px;border-radius:8px;white-space:nowrap;opacity:0;transition:opacity .12s;transform:translate(-50%,-130%)}
+svg text{fill:var(--mut);font-size:12px;font-family:inherit}
+.type{display:grid;gap:clamp(22px,3vw,40px);grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start;margin-top:28px}
+.type .note{font-size:13px;color:var(--mut);margin:8px 0 0}
+.specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:1px;background:var(--ln);border-radius:16px;overflow:hidden;margin:28px 0 22px}
+.specs div{background:var(--bg);padding:16px 18px}.alt .specs div{background:var(--bg)}.band:not(.alt) .specs div{background:var(--sf)}
+.specs small{display:block;color:var(--mut);font-size:13px}.specs strong{font-size:17px;font-weight:600}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.vars li{display:flex;align-items:center;gap:7px;font-size:14px;padding:6px 12px 6px 6px;border-radius:999px;border:1px solid var(--ln);background:var(--bg)}
+.tag{font-style:normal;flex:none;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:700}
+.tm{background:var(--ink);color:var(--bg)}.td{border:1.5px solid var(--ink);color:var(--ink)}.te{background:var(--ac);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:18px;font-size:14px;color:var(--mut);margin-top:14px}.legend span{display:flex;align-items:center;gap:7px}
+.cols{columns:2 340px;column-gap:40px}.cols p{break-inside:avoid}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:28px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:500;padding:10px 12px;border-bottom:1px solid var(--ln)}
+td{padding:14px 12px;border-bottom:1px solid var(--ln);vertical-align:top}
+td:first-child{font-weight:600;white-space:nowrap}td.n{white-space:nowrap}
+.to{margin-top:26px}
+.to-h,.to-r{display:grid;grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr);gap:16px;align-items:center}
+.to-h{font-size:13px;color:var(--mut);padding-bottom:10px;border-bottom:1px solid var(--ln)}.to-h span:first-child{text-align:right}
+.to-r{padding:12px 0;border-bottom:1px solid var(--ln)}
+.to-l,.to-s{display:flex;flex-direction:column;gap:5px}.to-l{align-items:flex-end;text-align:right}.to-s{align-items:flex-start}
+.to-l i,.to-s i{display:block;height:12px;border-radius:6px;min-width:12px}.to-l i{background:var(--ac)}.to-s i{background:var(--ink);opacity:.8}
+.to-v{font-size:13px;color:var(--mut);white-space:nowrap}
+.to-n{text-align:center;line-height:1.2}.to-n b{display:block;font-size:16px}.to-n small{font-size:12px;color:var(--mut)}
+@media(max-width:600px){.to-h,.to-r{grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr);gap:8px}.to-n small{display:none}.to-v{font-size:11px}.to-l i,.to-s i{height:10px}}
+abbr[title]{text-decoration:underline dotted 1px;text-underline-offset:3px;cursor:help}
+.abbr-t td:first-child{width:9em}
+.callout{border-radius:18px;background:var(--acs);padding:22px 24px;margin-top:28px}
+.callout p{margin:6px 0 0;color:var(--ink)}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px;margin-top:28px}
+ol.q{padding-left:1.2em;max-width:68ch}ol.q li{margin-bottom:10px}
+footer{color:var(--mut);font-size:13px}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:60px;scroll-behavior:smooth}
+@media(max-width:900px){.type{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-weight:400}.stack td:empty{display:none}.pill{font-size:10px;padding:4px 7px}.scene{border-radius:14px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+:root{--c1:light-dark(#0071e3,#2997ff);--c2:light-dark(#e8590c,#f76707);--c3:light-dark(#7a5af8,#9775fa);--cg:light-dark(#aeaeb2,#636366)}
+.cfig.tall{height:300px}
+.grid1{display:grid;gap:12px;margin-top:14px}.grid1 .card{padding:16px 18px}
+.sw{display:inline-block;width:14px;height:4px;border-radius:2px;flex:none}
+.legend .sw{width:16px}
+.tip{transform:translate(-50%,0);white-space:normal;display:grid;gap:3px;min-width:170px;padding:8px 10px;font-weight:500;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+.tip .th{font-weight:700}.tip .tr{display:flex;align-items:center;gap:6px}.tip .tr b{margin-left:auto;padding-left:10px;font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;background:var(--sf);padding:4px;border-radius:999px;margin:10px 0 6px}
+.alt .seg{background:var(--bg)}
+.seg button{font:500 13px/1 inherit;font-family:inherit;border:0;background:none;color:var(--mut);padding:8px 12px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.alt .seg button[aria-pressed=true]{background:var(--sf)}
+a.cite{font-size:.78em;vertical-align:super;line-height:0;text-decoration:none;margin-left:1px;font-weight:600}
+.mech{margin-top:56px;padding-top:40px;border-top:1px solid var(--ln)}.mech:first-child{border-top:0}
+.mech .type{margin-top:0}.mech .type.flip>.scene{order:2}
+.mech h3.mh{font-size:24px;letter-spacing:-.01em;margin-bottom:14px}
+@media(max-width:900px){.mech .type.flip>.scene{order:0}}
+.rxn{background:var(--sf);border-radius:14px;padding:14px 16px;margin:4px 0 14px;display:grid;gap:6px}
+.rxn code{font:600 15px/1.45 ui-monospace,"SF Mono",Menlo,monospace;color:var(--ink)}.rxn small{color:var(--mut);font-size:13px}
+ol.refs{padding-left:1.4em;font-size:15px;max-width:none}ol.refs li{margin-bottom:12px;padding-left:4px}ol.refs li:target{background:var(--acs);border-radius:8px}
+.cmp td:first-child{color:var(--mut);font-weight:500}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<nav><div class="scroll"><a href="/battery/" style="color:var(--ink);font-weight:600;flex:none;margin-right:8px">‹ Battery</a><a href="#why">Why balance</a><a href="#passive">Passive</a><a href="#active">Active</a><a href="#data">Balancing data</a><a href="#causes">Why a cell runs low</a><a href="#inside">Inside the cell</a><a href="#summary">Summary</a><a href="#terms">Terms and abbreviations</a><a href="#refs">References</a></div></nav>
+
+<header class="band" style="padding-bottom:24px"><div class="wrap hero-grid">
+  <div>
+    <div class="kick">Battery notes · Part 2</div>
+    <h1>Cell balancing: why is it needed, and how does it work?</h1>
+    <p class="lead" style="margin-top:18px">An EV (Electric Vehicle) battery pack is around a hundred cell groups wired in series, and no two of them are exactly alike. Cell balancing is how the BMS (Battery Management System) keeps them in step. This post covers why it matters, how passive and active balancing work, what an analyst can learn from balancing data, and what is going on inside a cell that keeps falling behind.</p>
+  </div>
+  <div class="scene hero" id="s-hero"><canvas></canvas><div class="stamp">Simulated scene</div></div>
+</div></header>
+
+<section class="band alt" id="why"><div class="wrap">
+  <div class="kick">The problem</div>
+  <h2>What is cell balancing, and why do we need it?</h2>
+  <div class="cols" style="margin-top:22px">
+    <p>A typical EV pack connects about 96 cell groups in series to reach roughly 350–400 V, and 800 V packs use around twice as many. In a series string the same current flows through every cell, so every cell receives exactly the same charge in and out. If all cells started equal and stayed equal, that would be the end of the story.</p>
+    <p>They don't stay equal. Cells leave the factory with slightly different capacities, resistances and self-discharge rates <a class="cite" data-r="rumpf"></a>. Inside the pack they sit at different temperatures, so they also degrade at slightly different rates <a class="cite" data-r="yang"></a>. Over weeks and months, their SOC (State Of Charge) drifts apart.</p>
+    <p>A pack is only as good as its extreme cells. Charging must stop as soon as the fullest cell reaches its upper voltage limit, even if the others still have room. Discharging must stop as soon as the emptiest cell reaches its lower limit, even if the others still hold charge. In the chart below, four cells are just 6 % apart in SOC, and the usable window shrinks from both ends.</p>
+    <p><b>Cell balancing</b> is the BMS function that pulls the cells' SOC back together, so the whole string can use its full window again. Be precise about what it fixes: balancing equalises state of charge. It cannot give a cell back capacity it has lost. A cell that keeps drifting out of line is a symptom, and the second half of this post is about reading it.</p>
+  </div>
+  <div class="type" style="margin-top:20px">
+    <div>
+      <h3>Without balancing, the extreme cells set the limits</h3>
+      <div class="cfig tall" id="c-why"><svg role="img" aria-label="Voltage of four series cells during a charge, a rest and a discharge, without balancing"></svg><div class="tip"></div></div>
+      <div class="legend" id="l-why"></div>
+      <p class="note" id="n-why"></p>
+    </div>
+    <div>
+      <h3>Where the differences come from</h3>
+      <div class="grid1">
+        <div class="card"><h3>Manufacturing spread</h3><p>A test of 1,100 identical commercial cells found measurable spread in capacity and resistance straight from the factory <a class="cite" data-r="rumpf"></a>.</p></div>
+        <div class="card"><h3>Temperature differences</h3><p>Cells near the coolant inlet or the pack edge run cooler than cells in the middle. Warmer cells age faster; cooler cells sag more under load <a class="cite" data-r="yang"></a>.</p></div>
+        <div class="card"><h3>Self-discharge differences</h3><p>Every cell slowly discharges itself. If one cell does it faster, it drifts down even while the car is parked <a class="cite" data-r="zilberman"></a>.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="callout"><h3>An analogy: one hose, many buckets</h3>
+    <p>Picture a row of buckets filled by one hose that pours into all of them at once. You must stop when the first bucket overflows. Empty them with one pump and you must stop when the first runs dry. Balancing is tipping a little water out of the fuller buckets (passive) or pouring it from the fuller buckets into the emptier ones (active).</p>
+  </div>
+</div></section>
+
+<section class="band" id="passive"><div class="wrap">
+  <div class="kick">Method 1</div>
+  <h2>Passive balancing: burn off the extra</h2>
+  <p class="lead" style="margin-top:14px">Every cell has a small resistor and a switch across it. The BMS switches on the resistor of any cell that is ahead, bleeding off its extra charge as heat until it matches the lowest cell.</p>
+  <div class="type">
+    <div class="scene" id="s-passive"><canvas></canvas><div class="stamp">How it works</div></div>
+    <div><h3>Cell voltage, after a full charge</h3><div class="cfig" id="c-passive"><svg role="img" aria-label="Four cell voltages converge during rest while passive balancing bleeds the higher cells"></svg><div class="tip"></div></div><div class="legend" id="l-passive"></div>
+    <p class="note" id="n-passive"></p></div>
+  </div>
+  <div class="specs"><div><small>Hardware</small><strong>Resistor + switch per cell</strong></div><div><small>Typical bleed current</small><strong>Tens to a few hundred mA</strong></div><div><small>Where the energy goes</small><strong>Heat</strong></div><div><small>Direction</small><strong>High cells down only</strong></div></div>
+  <div class="cols">
+    <p>The AFE (Analog Front End) chips that measure the cell voltages usually include, or drive, one balancing switch per cell: a MOSFET (Metal-Oxide-Semiconductor Field-Effect Transistor). When a cell sits more than a few millivolts above the lowest cell, the BMS closes its switch and a resistor drains a small current from it. Some designs switch cells on and off in turns to keep the board cool.</p>
+    <p>Because the current is small, passive balancing is slow. That is why many vehicles carry on balancing while parked after a charge. It is also why it works best near full charge: there the OCV (Open-Circuit Voltage) curve is steep, so a small SOC difference shows up as a clear voltage difference. For LFP (Lithium Iron Phosphate) cells, whose voltage curve is almost flat in the middle, balancing practically has to happen near the top.</p>
+    <p>Its strengths are why it is the default in most EV packs: it is simple, cheap, robust, and built into standard AFE chips. Its weaknesses are just as clear. The energy is wasted as heat, the heat limits the current, and it can only bring cells <i>down</i>. After passive balancing, the pack can at best use the capacity of its weakest cell.</p>
+  </div>
+</div></section>
+
+<section class="band alt" id="active"><div class="wrap">
+  <div class="kick">Method 2</div>
+  <h2>Active balancing: move it, don't burn it</h2>
+  <p class="lead" style="margin-top:14px">Active balancing takes charge from cells that are ahead and delivers it to cells that are behind, using a capacitor, an inductor or a transformer as a temporary store.</p>
+  <div class="type">
+    <div class="scene" id="s-active"><canvas></canvas><div class="stamp">How it works</div></div>
+    <div><h3>Weakest cell voltage, with and without active balancing</h3><div class="cfig" id="c-active"><svg role="img" aria-label="Voltage of a weak cell during discharge with and without active balancing"></svg><div class="tip"></div></div><div class="legend" id="l-active"></div>
+    <p class="note" id="n-active"></p></div>
+  </div>
+  <div class="specs"><div><small>Hardware</small><strong>Capacitors, inductors or transformers</strong></div><div><small>Typical current</small><strong>About 1 A to several A</strong></div><div><small>Where the energy goes</small><strong>To other cells, minus conversion loss</strong></div><div><small>Direction</small><strong>High to low, in both directions</strong></div></div>
+  <div class="cols">
+    <p>The review by Gallardo-Lozano et al. <a class="cite" data-r="gallardo"></a> groups active methods into three families. <b>Switched capacitor</b>: a capacitor is switched back and forth between neighbouring cells, charging from the higher one and discharging into the lower one. <b>Inductor or converter based</b>: a small DC-DC (Direct Current to Direct Current) converter moves energy between neighbouring cells, or between one cell and the whole string. <b>Transformer based</b>: a multi-winding or switched transformer moves energy from the whole pack into any single cell, or from a single cell back into the pack.</p>
+    <p>Because it can raise low cells as well as lower high ones, and can run while the car is driving, active balancing can in principle let a pack deliver close to its <i>average</i> cell capacity instead of its weakest. The price is more components, more control logic and some conversion loss. Most EV packs still use passive balancing; active balancing appears in some vehicle and stationary-storage designs, where the extra usable energy or a mix of aged cells justifies the cost.</p>
+  </div>
+  <table class="stack cmp"><thead><tr><th></th><th>Passive</th><th>Active</th></tr></thead><tbody>
+    <tr><td>Principle</td><td>Dissipate extra charge in a resistor</td><td>Transfer charge between cells</td></tr>
+    <tr><td>Energy</td><td>Lost as heat</td><td>Mostly kept; some conversion loss</td></tr>
+    <tr><td>Speed</td><td>Slow (heat limits the current)</td><td>Faster</td></tr>
+    <tr><td>Usable capacity</td><td>At best the weakest cell's</td><td>Can approach the average cell's</td></tr>
+    <tr><td>When it runs</td><td>Usually near full charge or at rest</td><td>Charging, driving or at rest</td></tr>
+    <tr><td>Cost and complexity</td><td>Low; built into standard AFE chips</td><td>Higher; extra power electronics</td></tr>
+  </tbody></table>
+</div></section>
+
+<section class="band" id="data"><div class="wrap">
+  <div class="kick">For the analyst</div>
+  <h2>What can we learn from balancing data?</h2>
+  <p class="lead" style="margin-top:14px">Balancing exists because cells differ. That makes the data around it one of the best windows into how each individual cell is behaving.</p>
+  <div class="cols" style="margin-top:22px">
+    <p><b>What is available.</b> Depending on the source (see <a href="/ev-battery-data/">Part 1</a> on data types), you may have every cell voltage, or only the minimum and maximum cell voltage with their cell numbers; the balancing switch state or duty cycle per cell; lifetime counters of balancing time per cell; pack current; and a few module temperatures.</p>
+    <p><b>Why cell-to-cell comparison is powerful.</b> All cells in a series string see the same current at the same moment. Comparing each cell with the pack median at the same timestamp cancels most of what driving, weather and the charger do, and leaves what is different about that one cell.</p>
+  </div>
+  <div class="grid4">
+    <div class="card"><div class="big">1</div><h3 style="margin-top:12px">Outlier detection</h3><p>Flag cells whose voltage deviates from the pack. Simple z-scores and 3σ screening work well <a class="cite" data-r="wang"></a>; LOF (Local Outlier Factor) and clustering catch subtler cases, validated on a year of real EV operating data <a class="cite" data-r="zhao"></a>.</p></div>
+    <div class="card"><div class="big">2</div><h3 style="margin-top:12px">Balancing effort</h3><p>If passive balancing keeps bleeding every cell except one, that one is losing charge by itself. Bleed current × on-time needed per day approximates its extra self-discharge, the same idea as estimating leakage from charge-to-charge changes <a class="cite" data-r="kong"></a>.</p></div>
+    <div class="card"><div class="big">3</div><h3 style="margin-top:12px">Signature analysis</h3><p>Where in the cycle a cell deviates says why. Low capacity, high self-discharge and high resistance each leave a different fingerprint (see the chart below).</p></div>
+    <div class="card"><div class="big">4</div><h3 style="margin-top:12px">Trend and forecast</h3><p>Track each cell's deviation over weeks. A steady trend lets you predict when it will start limiting the pack, and an accelerating one is an early warning.</p></div>
+  </div>
+  <div class="type" style="margin-top:44px">
+    <div><h3>Spotting the outlier: one rest snapshot, 96 cells</h3><div class="cfig" id="c-snap"><svg role="img" aria-label="Deviation of 96 cell voltages from the pack median at rest; cell 37 is far below the 3 sigma band"></svg><div class="tip"></div></div>
+    <p class="note">Measured at rest. Each dot is one cell's voltage minus the pack median. The grey band is ±3σ (three standard deviations) of the other cells; cell 37 sits <span id="n-snap"></span> mV below the median.</p></div>
+    <div><h3>Reading the fingerprint</h3><div class="seg" id="seg" role="group" aria-label="Highlight one root cause"><button data-k="-1" aria-pressed="true">All</button><button data-k="0" aria-pressed="false">Low capacity</button><button data-k="1" aria-pressed="false">Self-discharge</button><button data-k="2" aria-pressed="false">Resistance</button></div><div class="cfig" id="c-sig"><svg role="img" aria-label="Voltage deviation from the pack median for three faulty cells over a day of driving, rest and charging"></svg><div class="tip"></div></div><div class="legend" id="l-sig"></div>
+    <p class="note">One day: drive, park, charge, park. Each line is a faulty cell's voltage minus a healthy cell's. Low capacity shows up at the bottom of the discharge; self-discharge keeps sinking while parked; resistance flips sign with the current and vanishes at rest.</p></div>
+  </div>
+  <table class="stack"><thead><tr><th>Root cause</th><th>At rest</th><th>While discharging</th><th>While charging</th><th>Over days and months</th></tr></thead><tbody>
+    <tr><td>Lower capacity</td><td>Low after a deep discharge, near zero after a full charge</td><td>Falls behind more and more toward low SOC</td><td>Catches up toward full charge</td><td>Slowly grows as the cell degrades</td></tr>
+    <tr><td>Higher self-discharge</td><td>Keeps sinking, even when parked</td><td>Constant offset</td><td>Constant offset</td><td>Balancing resets it; it comes back every time</td></tr>
+    <tr><td>Higher resistance</td><td>About zero</td><td>Low, in proportion to current</td><td>High, in proportion to current</td><td>Worse in the cold; grows with degradation</td></tr>
+    <tr><td>Sensor or wiring fault</td><td>Steps, noise, or two neighbouring cells moving in opposite directions</td><td>Same</td><td>Same</td><td>Sudden, not gradual</td></tr>
+  </tbody></table>
+  <h3 style="margin-top:48px">How it is used</h3>
+  <div class="grid4">
+    <div class="card"><h3>Safety</h3><p>An internal short circuit leaks current long before it becomes dangerous. Catching the self-discharge signature early is one of the main defences against thermal runaway <a class="cite" data-r="lai"></a>.</p></div>
+    <div class="card"><h3>Maintenance</h3><p>Replace or repair a module before one weak cell strands the car, and schedule it rather than react to a breakdown.</p></div>
+    <div class="card"><h3>Warranty and resale</h3><p>Cell-level spread complements SOH (State Of Health): two packs at 90 % SOH are not equal if one has a cell that is falling away.</p></div>
+    <div class="card"><h3>BMS tuning</h3><p>Balancing thresholds, timing and current can be tuned from fleet data, for example by how often packs end a charge out of balance.</p></div>
+    <div class="card"><h3>Second life</h3><p>Grading retired packs: modules with tight, stable cell spread are better candidates for reuse.</p></div>
+    <div class="card"><h3>Manufacturing feedback</h3><p>Outliers clustered by production batch or pack position point back to the cell supplier or the thermal design <a class="cite" data-r="zhao"></a>.</p></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="causes"><div class="wrap">
+  <div class="kick">Root causes</div>
+  <h2>Why does a cell end up low?</h2>
+  <p class="lead" style="margin-top:14px">A cell that is repeatedly the lowest in the pack usually points to one of a few causes. They can overlap, and one often leads to another.</p>
+  <div class="grid4">
+    <div class="card"><div class="big">Capacity</div><h3 style="margin-top:12px">Lower capacity</h3><p>Same current, smaller tank: it reaches the bottom first. Capacity fade comes mainly from LLI (Loss of Lithium Inventory), lithium locked away in side products, and LAM (Loss of Active Material), electrode material that no longer stores lithium <a class="cite" data-r="birkl"></a><a class="cite" data-r="vetter"></a><a class="cite" data-r="edge"></a>.</p></div>
+    <div class="card"><div class="big">Self-discharge</div><h3 style="margin-top:12px">Faster self-discharge</h3><p>Normal self-discharge comes from slow side reactions and is tiny: about 2–4.5 µA at 25 °C in one 18650 cell study <a class="cite" data-r="zilberman"></a>. An internal micro short circuit can leak milliamps, a thousand times more <a class="cite" data-r="kong"></a><a class="cite" data-r="lai"></a>.</p></div>
+    <div class="card"><div class="big">Resistance</div><h3 style="margin-top:12px">Higher resistance</h3><p>A thicker SEI (Solid Electrolyte Interphase), lost particle contact or a poor weld makes the cell sag under load. It also runs hotter, which speeds its degradation. In one study of parallel-connected cells cycled at a high rate, a 20 % resistance mismatch cut cycle life by about 40 % <a class="cite" data-r="gogoana"></a>.</p></div>
+    <div class="card"><div class="big">Temperature</div><h3 style="margin-top:12px">Its spot in the pack</h3><p>A cooler cell has higher resistance and sags more; a warmer cell degrades faster. Either way, position in the pack can turn a small difference into a large one over time <a class="cite" data-r="yang"></a>.</p></div>
+  </div>
+  <div class="callout"><h3>Rule out the measurement first</h3><p>Before blaming chemistry, check the measurement. A loose sense wire, a corroded connector or an AFE channel offset can make a healthy cell look low. These faults tend to appear suddenly, are often noisy, and can make two neighbouring cells move in opposite directions.</p></div>
+</div></section>
+
+<section class="band" id="inside"><div class="wrap">
+  <div class="kick">Electrochemistry</div>
+  <h2>What is happening inside the cell?</h2>
+  <p class="lead" style="margin-top:14px">In a healthy lithium-ion cell, charging pushes lithium ions (Li⁺) out of the cathode, through the electrolyte and the separator, and into the graphite anode; electrons take the outside route through the charger. Discharging reverses it. Every root cause above is a way this tidy shuttle goes wrong.</p>
+  <div class="legend" style="margin-top:18px"><span><i class="sw" style="background:#5c6370"></i>Graphite anode</span><span><i class="sw" style="background:#4f86d9"></i>Metal-oxide cathode</span><span><i class="sw" style="background:#7fe0ff"></i>Lithium ion, Li⁺</span><span><i class="sw" style="background:#ffd43b"></i>Electron, e⁻</span><span><i class="sw" style="background:#e0913a"></i>SEI layer</span></div>
+  <div id="mechs"></div>
+</div></section>
+
+<section class="band alt" id="summary"><div class="wrap">
+  <h2>Summary: from symptom to mechanism</h2>
+  <table class="stack"><thead><tr><th>Mechanism</th><th>What it does to the cell</th><th>What balancing data shows</th><th>Typical triggers</th><th>Sources</th></tr></thead><tbody id="sumrows"></tbody></table>
+</div></section>
+
+<section class="band" id="terms"><div class="wrap">
+  <h2>Terms and abbreviations</h2>
+  <div class="grid4">
+    <div class="card"><h3>Cell balancing</h3><p>Equalising the SOC of cells connected in series. Also called cell equalisation.</p></div>
+    <div class="card"><h3>Degradation</h3><p>The gradual loss of capacity and rise in resistance as a battery is used and ages. This series uses degradation throughout rather than ageing.</p></div>
+    <div class="card"><h3>Self-discharge</h3><p>Charge a cell loses with nothing connected. Small and normal from side reactions; large and dangerous from an internal short circuit.</p></div>
+    <div class="card"><h3>Top and bottom balancing</h3><p>Equalising cells at full charge (top) or at empty (bottom). Most EV packs top-balance, so cells line up at full charge and differences show at the bottom.</p></div>
+    <div class="card"><h3>Intercalation</h3><p>Lithium ions slotting in between the layers of an electrode material, such as between the graphene sheets in graphite. The normal, reversible storage mechanism.</p></div>
+    <div class="card"><h3>Dendrite</h3><p>A needle- or moss-like growth of metallic lithium on the anode that can pierce the separator.</p></div>
+  </div>
+  <h3 style="margin-top:48px">Abbreviations</h3>
+  <p style="color:var(--mut);margin-top:6px">Hover over an underlined abbreviation anywhere in the post to see what it stands for.</p>
+  <table class="abbr-t"><thead><tr><th>Abbreviation</th><th>Stands for</th></tr></thead><tbody id="abrows"></tbody></table>
+</div></section>
+
+<section class="band alt" id="refs"><div class="wrap">
+  <h2>References</h2>
+  <ol class="refs" id="reflist"></ol>
+  <footer style="margin-top:48px">Scenes, charts and numbers on this page are illustrative and simulated from simple cell models, chosen to show typical behaviour rather than any specific vehicle, cell or dataset. Numbers quoted from papers are cited.</footer>
+</div></section>
+
+<script>
+{
+/* ---------- references ---------- */
+const REFS={
+vetter:['Vetter J, Novák P, Wagner MR, Veit C, Möller K-C, Besenhard JO, Winter M, Wohlfahrt-Mehrens M, Vogler C, Hammouche A.','Ageing mechanisms in lithium-ion batteries.','Journal of Power Sources 147 (2005) 269–281.','10.1016/j.jpowsour.2005.01.006'],
+birkl:['Birkl CR, Roberts MR, McTurk E, Bruce PG, Howey DA.','Degradation diagnostics for lithium ion cells.','Journal of Power Sources 341 (2017) 373–386.','10.1016/j.jpowsour.2016.12.011'],
+edge:['Edge JS, O\'Kane S, Prosser R, Kirkaldy ND, Patel AN, Hales A, et al.','Lithium ion battery degradation: what you need to know.','Physical Chemistry Chemical Physics 23 (2021) 8200–8221.','10.1039/D1CP00359C'],
+pinson:['Pinson MB, Bazant MZ.','Theory of SEI formation in rechargeable batteries: capacity fade, accelerated aging and lifetime prediction.','Journal of The Electrochemical Society 160 (2013) A243–A250.','10.1149/2.044302jes'],
+waldmann:['Waldmann T, Hogg B-I, Wohlfahrt-Mehrens M.','Li plating as unwanted side reaction in commercial Li-ion cells – A review.','Journal of Power Sources 384 (2018) 107–124.','10.1016/j.jpowsour.2018.02.063'],
+zhan:['Zhan C, Wu T, Lu J, Amine K.','Dissolution, migration, and deposition of transition metal ions in Li-ion batteries exemplified by Mn-based cathodes – a critical review.','Energy & Environmental Science 11 (2018) 243–257.','10.1039/C7EE03122J'],
+zilberman:['Zilberman I, Sturm J, Jossen A.','Reversible self-discharge and calendar aging of 18650 nickel-rich, silicon-graphite lithium-ion cells.','Journal of Power Sources 425 (2019) 217–226.','10.1016/j.jpowsour.2019.03.109'],
+kong:['Kong X, Zheng Y, Ouyang M, Lu L, Li J, Zhang Z.','Fault diagnosis and quantitative analysis of micro-short circuits for lithium-ion batteries in battery packs.','Journal of Power Sources 395 (2018) 358–368.','10.1016/j.jpowsour.2018.05.097'],
+lai:['Lai X, Jin C, Yi W, Han X, Feng X, Zheng Y, Ouyang M.','Mechanism, modeling, detection, and prevention of the internal short circuit in lithium-ion batteries: Recent advances and perspectives.','Energy Storage Materials 35 (2021) 470–499.','10.1016/j.ensm.2020.11.026'],
+rumpf:['Rumpf K, Naumann M, Jossen A.','Experimental investigation of parametric cell-to-cell variation and correlation based on 1100 commercial lithium-ion cells.','Journal of Energy Storage 14 (2017) 224–243.','10.1016/j.est.2017.09.010'],
+gogoana:['Gogoana R, Pinson MB, Bazant MZ, Sarma SE.','Internal resistance matching for parallel-connected lithium-ion cells and impacts on battery pack cycle life.','Journal of Power Sources 252 (2014) 8–13.','10.1016/j.jpowsour.2013.11.101'],
+yang:['Yang N, Zhang X, Shang B, Li G.','Unbalanced discharging and aging due to temperature differences among the cells in a lithium-ion battery pack with parallel combination.','Journal of Power Sources 306 (2016) 733–741.','10.1016/j.jpowsour.2015.12.079'],
+gallardo:['Gallardo-Lozano J, Romero-Cadaval E, Milanes-Montero MI, Guerrero-Martinez MA.','Battery equalization active methods.','Journal of Power Sources 246 (2014) 934–949.','10.1016/j.jpowsour.2013.08.026'],
+zhao:['Zhao Y, Liu P, Wang Z, Zhang L, Hong J.','Fault and defect diagnosis of battery for electric vehicles based on big data analysis methods.','Applied Energy 207 (2017) 354–362.','10.1016/j.apenergy.2017.05.139'],
+wang:['Wang Z, Hong J, Liu P, Zhang L.','Voltage fault diagnosis and prognosis of battery systems based on entropy and Z-score for electric vehicles.','Applied Energy 196 (2017) 289–302.','10.1016/j.apenergy.2016.12.143']};
+const cite=(...k)=>k.map(r=>`<a class="cite" data-r="${r}"></a>`).join('');
+
+/* ---------- mechanisms (cell level) ---------- */
+const MECH=[
+{id:'sei',name:'SEI growth',title:'SEI growth: lithium locked in a crust',
+ body:['The graphite anode works at a potential where the electrolyte is not stable. During the first charges, electrolyte is reduced on the graphite surface and forms the SEI (Solid Electrolyte Interphase), a thin film that lets Li⁺ through but blocks electrons. The SEI is essential, but it never completely stops growing. Every time it cracks as the graphite swells and shrinks, fresh surface is exposed and more lithium and electrolyte are consumed '+cite('vetter')+'.',
+ 'Growth is fastest when the cell is hot or sits at high SOC, and it slows over time, roughly with the square root of time, because new electrolyte has to diffuse through the layer already there '+cite('pinson')+'. The lithium trapped in the crust can no longer carry charge. That is LLI, so capacity falls; the thicker film also raises resistance.'],
+ rxn:'Example: 2 EC + 2 Li⁺ + 2 e⁻ → (CH₂OCO₂Li)₂ + C₂H₄↑',rxnNote:'One typical reduction of the solvent EC (Ethylene Carbonate) into an SEI component, lithium ethylene dicarbonate, and ethylene gas.',
+ fx:[['↓','Capacity (LLI)'],['↑','Resistance']],refs:['vetter','pinson','edge']},
+{id:'plating',name:'Lithium plating',title:'Lithium plating: metal instead of intercalation',
+ body:['Charge too fast, too cold or too full, and Li⁺ arrives at the graphite faster than it can slot in. The anode potential falls below 0 V against lithium metal, and lithium deposits on the surface as metal instead '+cite('waldmann')+'.',
+ 'Part of the plated lithium is stripped back during the next discharge. The rest is cut off as "dead lithium" or reacts with the electrolyte to form more SEI: both are LLI. Plated lithium can also grow into dendrites toward the separator. If one reaches the other side, the result is an internal short circuit '+cite('waldmann','lai')+'.'],
+ rxn:'Li⁺ + e⁻ → Li (metal), when the anode potential drops below 0 V vs Li/Li⁺',rxnNote:'Triggers: low temperature, high charging current, high SOC.',
+ fx:[['↓','Capacity (LLI)'],['↑','Self-discharge, if dendrites short the cell'],['!','Safety risk']],refs:['waldmann','lai']},
+{id:'tm',name:'Cathode cracking and metal dissolution',title:'Cathode cracking and metal dissolution: losses on both sides',
+ body:['Cathode particles expand and contract as lithium leaves and returns, and after many cycles they crack. Fragments lose electrical contact and stop storing lithium: this is LAM '+cite('birkl','vetter')+'.',
+ 'At the same time, TM (Transition Metal) ions, mainly Mn²⁺ (manganese) and to a lesser degree Ni²⁺ (nickel), dissolve from the cathode, helped by HF (Hydrofluoric acid) formed from traces of water in the electrolyte. They migrate across to the anode and deposit there, where they damage the SEI and catalyse further electrolyte reduction, consuming more lithium '+cite('zhan')+'. One mechanism, two losses: LAM at the cathode and LLI at the anode.'],
+ rxn:'Example in Mn-based cathodes: 2 Mn³⁺ → Mn⁴⁺ + Mn²⁺ (dissolves)',rxnNote:'Triggers: high voltage, high temperature, deep cycling.',
+ fx:[['↓','Capacity (LAM + LLI)'],['↑','Resistance']],refs:['zhan','birkl','vetter']},
+{id:'short',name:'Internal micro short circuit',title:'Internal micro short circuit: the cell discharges itself',
+ body:['A metal particle left inside during manufacturing, a lithium dendrite or a damaged separator can form a tiny electronic bridge between anode and cathode '+cite('lai')+'. Electrons now have an internal path. Li⁺ leaves the anode through the electrolyte exactly as in a normal discharge, while the electrons take the short instead of the outside circuit: the cell discharges itself with nothing connected.',
+ 'The leak follows Ohm\'s law. A 100 Ω short on a 3.7 V cell leaks about 37 mA, close to 0.9 Ah a day. That steady drift is what balancing keeps having to correct, and it is what makes the fault detectable from pack data '+cite('kong')+'. Left alone, a short can heat locally and grow, so this is the signature to take most seriously.'],
+ rxn:'I_leak ≈ V_cell / R_short',rxnNote:'Compare: normal self-discharge from side reactions is in the microampere range '+cite('zilberman')+'.',
+ fx:[['↑','Self-discharge (strongly)'],['↑','Local heat'],['!','Safety risk']],refs:['lai','kong']}];
+
+document.getElementById('mechs').innerHTML=MECH.map((M,i)=>`<article class="mech" id="m-${M.id}"><div class="type${i%2?' flip':''}">
+<div class="scene" id="s-${M.id}"><canvas></canvas><div class="stamp">Inside one cell · simulated</div></div>
+<div><div class="kick">${i+1} · ${M.name}</div><h3 class="mh">${M.title}</h3>${M.body.map(p=>`<p>${p}</p>`).join('')}
+<div class="rxn"><code>${M.rxn}</code><small>${M.rxnNote}</small></div>
+<ul class="vars">${M.fx.map(f=>`<li><i class="tag ${f[0]==='!'?'te':'tm'}">${f[0]}</i><span>${f[1]}</span></li>`).join('')}</ul></div></div></article>`).join('');
+
+const SUMR=[['SEI growth','LLI: capacity falls, resistance rises','Low-capacity fingerprint, slow steady trend','Heat, high SOC, time',['vetter','pinson','edge']],
+['Lithium plating','LLI: capacity falls; dendrites can grow','Low-capacity fingerprint; can turn into self-discharge','Cold, fast charging, high SOC',['waldmann']],
+['Cathode cracking and TM dissolution','LAM plus LLI: capacity falls, resistance rises','Low-capacity and resistance fingerprints','High voltage, heat, deep cycling',['zhan','birkl']],
+['Internal micro short circuit','Self-discharge, local heat','Keeps sinking while parked; balancing has to bleed every other cell','Manufacturing particles, dendrites, separator damage',['lai','kong']],
+['Contact, weld or cooling problems','Voltage sag under load, extra heat','Resistance fingerprint, worse in the cold','Poor welds, connectors, cold spots',['gogoana','yang']]];
+document.getElementById('sumrows').innerHTML=SUMR.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${cite(...r[4])}</td></tr>`).join('');
+
+/* number citations by first appearance */
+{const order=[];document.querySelectorAll('a.cite').forEach(a=>{const k=a.dataset.r;if(!order.includes(k))order.push(k)});
+ document.querySelectorAll('a.cite').forEach(a=>{const n=order.indexOf(a.dataset.r)+1,R=REFS[a.dataset.r];a.textContent='['+n+']';a.href='#ref-'+a.dataset.r;a.title=R[0].split(',')[0]+' et al., '+R[1]});
+ document.getElementById('reflist').innerHTML=order.map(k=>{const R=REFS[k];return`<li id="ref-${k}">${R[0]} ${R[1]} <i>${R[2]}</i> <a href="https://doi.org/${R[3]}" target="_blank" rel="noopener">doi:${R[3]}</a></li>`}).join('')}
+
+/* ---------- cell model ---------- */
+const ocv=s=>3.45+.75*Math.pow(Math.max(s,0),1.3)-.45*Math.exp(-25*s);
+const C1='var(--c1)',C2='var(--c2)',C3='var(--c3)',CG='var(--cg)';
+
+/* chart 1: why */
+const WHY=(()=>{const Q=60,R=.0015,dt=.004;let s=[.36,.30,.30,.24],t=0,xs=[],V=[[],[],[],[]],ph=[],st='c',t0=0,tc,td,te;
+ const push=I=>{xs.push(+t.toFixed(4));s.forEach((q,i)=>V[i].push(ocv(q)+I*R))};
+ while(true){let I=st==='c'?30:st==='d'?-30:0;
+  if(st==='c'&&Math.max(...s.map(q=>ocv(q)+I*R))>=4.2){tc=t;ph.push([t0,t,'c']);st='r1';t0=t;continue}
+  if(st==='r1'&&t-t0>=.3){ph.push([t0,t,'r']);st='d';t0=t;continue}
+  if(st==='d'&&Math.min(...s.map(q=>ocv(q)+I*R))<=3.0){td=t;ph.push([t0,t,'d']);st='r2';t0=t;continue}
+  if(st==='r2'&&t-t0>=.35){ph.push([t0,t,'r']);te=t;break}
+  push(I);s=s.map(q=>q+I*dt/Q);t+=dt}
+ return{xs,V,ph,tc,td,te,left:s[0]*Q,sAtTd:s}})();
+document.getElementById('n-why').textContent=`Four 60 Ah cells in series, 6 % SOC apart, charged and discharged at 30 A. Charging stops when Cell 1 reaches 4.2 V; discharging stops when Cell 4 reaches 3.0 V. Cell 1 is left holding about ${WHY.left.toFixed(0)} Ah it can never deliver.`;
+
+/* chart 2: passive */
+const PAS=(()=>{const Q=60,R=.0015,dt=.01,bleed=.15;let s=[.858,.852,.846,.84],t=0,xs=[],V=[[],[],[],[]],ph=[],st='c',t0=0,tdone=null,spread0;
+ while(t<=9){const I=st==='c'?10:0;
+  if(st==='c'&&Math.max(...s.map(q=>ocv(q)+I*R))>=4.2){ph.push([0,t,'c','Charging']);st='r';t0=t;spread0=(ocv(s[0])-ocv(s[3]))*1000;continue}
+  xs.push(+t.toFixed(3));s.forEach((q,i)=>V[i].push(ocv(q)+I*R));
+  if(st==='r'){const mn=Math.min(...s);let any=false;s=s.map(q=>{if(q>mn+.0004){any=true;return q-bleed*dt/Q}return q});if(!any&&tdone===null)tdone=t}
+  else s=s.map(q=>q+I*dt/Q);
+  t+=dt}
+ ph.push([t0,9,'b','Rest · passive balancing']);return{xs,V,ph,tdone,t0,spread0}})();
+document.getElementById('n-passive').textContent=`The last part of a charge at 10 A, then rest. The cells finish ${PAS.spread0.toFixed(0)} mV apart at rest (1.8 % SOC). Each cell above the lowest bleeds 150 mA through its resistor; it takes about ${(PAS.tdone-PAS.t0).toFixed(0)} hours to bring them together on 60 Ah cells.`;
+
+/* chart 3: active */
+const ACT=(()=>{const R=.0015,dt=.004,Qs=[60,60,60,54];
+ const run=bal=>{let s=[1,1,1,1],t=0,xs=[],V=[[],[],[],[]];while(true){const I=s.map((q,i)=>-30+(bal?(i===3?2:-2/.9/3):0));const v=s.map((q,i)=>ocv(q)+I[i]*R);if(Math.min(...v)<=3.0)return{t,xs,V,s};xs.push(+t.toFixed(4));v.forEach((q,i)=>V[i].push(q));s=s.map((q,i)=>q+I[i]*dt/Qs[i]);t+=dt}};
+ const A=run(false),B=run(true);
+ // rest after B
+ let t=B.t;const xs=B.xs.slice(),wB=B.V[3].slice(),hB=B.V[0].slice();while(t<=B.t+.3){xs.push(+t.toFixed(4));wB.push(ocv(B.s[3]));hB.push(ocv(B.s[0]));t+=.004}
+ const wA=xs.map((x,i)=>i<A.xs.length?A.V[3][i]:null);
+ return{xs,wA,wB,hB,tA:A.t,tB:B.t}})();
+document.getElementById('n-active').textContent=`Three 60 Ah cells and one weaker 54 Ah cell, all full, discharged together at 30 A. Without balancing the pack stops at ${ACT.tA.toFixed(2)} h, when the weak cell is empty. Feeding the weak cell 2 A from its neighbours (with 10 % conversion loss) keeps the pack running to ${ACT.tB.toFixed(2)} h, about ${((ACT.tB/ACT.tA-1)*100).toFixed(0)} % more charge delivered.`;
+
+/* chart 5: signatures */
+const SIG=(()=>{const dt=.02,cells=[{Q:51,R:.0015,L:0},{Q:60,R:.0015,L:.037},{Q:60,R:.003,L:0}],ref={Q:60,R:.0015,L:0};
+ const cur=t=>t<2?-20:t<10?0:t<12?20:0;let all=[ref,...cells].map(()=>.95),xs=[],D=[[],[],[]];
+ for(let t=0;t<=24+1e-9;t+=dt){const I=cur(t);const v=[ref,...cells].map((c,i)=>ocv(all[i])+I*c.R);xs.push(+t.toFixed(2));for(let k=0;k<3;k++)D[k].push((v[k+1]-v[0])*1000);
+  all=all.map((q,i)=>{const c=[ref,...cells][i];return q+(I-c.L)*dt/c.Q})}
+ return{xs,D}})();
+
+/* snapshot */
+const SNAP=(()=>{let a=1234567;const rnd=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ const g=()=>{let u=0;for(let i=0;i<6;i++)u+=rnd();return(u-3)*1.41};
+ const d=Array.from({length:96},(_,i)=>i===36?-41:+(g()*3.2).toFixed(1));const o=d.filter((_,i)=>i!==36),m=o.reduce((p,c)=>p+c,0)/o.length,sd=Math.sqrt(o.reduce((p,c)=>p+(c-m)**2,0)/o.length);return{d,sd,m}})();
+document.getElementById('n-snap').textContent=Math.abs(SNAP.d[36]).toFixed(0);
+
+/* ---------- chart engine ---------- */
+const small=()=>innerWidth<520;
+const PH={d:['Discharging','Dis.','D'],c:['Charging','Chg.','C'],r:['Rest','Rest','R'],b:['Rest + balancing','Rest','R']};
+function lchart(id,o){const el=document.getElementById(id),s=el.querySelector('svg'),tip=el.querySelector('.tip');let X,Y,m;
+ const lg=document.getElementById(o.legend);if(lg)lg.innerHTML=o.series.filter(q=>!q.noLegend).map(q=>`<span><i class="sw" style="background:${q.c}${q.dash?';background:repeating-linear-gradient(90deg,'+q.c+' 0 5px,transparent 5px 8px)':''}"></i>${q.n}</span>`).join('');
+ const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;m={l:small()?40:50,r:o.endLab&&!small()?78:12,t:30,b:34};
+  X=v=>m.l+(v-o.x[0])/(o.x[1]-o.x[0])*(W-m.l-m.r);Y=v=>m.t+(1-(v-o.y[0])/(o.y[1]-o.y[0]))*(H-m.t-m.b);
+  let h=`<defs><clipPath id="cp-${id}"><rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}"/></clipPath></defs>`;
+  const xt=small()?o.xt.filter((_,i)=>i%2===0):o.xt;
+  if(o.ph)o.ph.forEach(([a,b,k,lb])=>{const x1=X(a),x2=X(Math.min(b,o.x[1])),w=x2-x1,L=lb?[lb,...PH[k]]:PH[k];const lab=L.find(q=>q.length*6.3+4<w)||'';
+   if(k==='c'||k==='d')h+=`<rect x="${x1}" y="${m.t}" width="${w}" height="${H-m.t-m.b}" fill="${k==='c'?'var(--ac)':'var(--ink)'}" opacity="${k==='c'?.09:.045}"/>`;
+   h+=`<line x1="${x1}" x2="${x1}" y1="${m.t-14}" y2="${H-m.b}" stroke="var(--ln)"/><text x="${(x1+x2)/2}" y="${m.t-8}" text-anchor="middle" style="font-weight:600;fill:${k==='c'?'var(--ac)':k==='d'?'var(--ink)':'var(--mut)'}">${lab}</text>`});
+  o.yt.forEach((v,i)=>{h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end">${v}${i===o.yt.length-1&&o.yu?' '+o.yu:''}</text>`});
+  if(o.zero)h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mut)" opacity=".6"/>`;
+  xt.forEach(v=>{h+=`<text x="${X(v)}" y="${H-m.b+18}" text-anchor="middle">${v}</text>`});
+  h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--ln)"/><text x="${W-m.r}" y="${H-2}" text-anchor="end">${o.xl}</text>`;
+  if(o.hl)o.hl.forEach(([v,l])=>{h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ink)" stroke-dasharray="5 4" opacity=".45"/><text x="${o.hlL?m.l+6:W-m.r-6}" y="${Y(v)+(v<o.y[0]+(o.y[1]-o.y[0])*.2?-6:15)}" text-anchor="${o.hlL?'start':'end'}" style="fill:var(--mut)">${l}</text>`});
+  h+=`<g clip-path="url(#cp-${id})">`;
+  const ends=[];
+  o.series.forEach((q,si)=>{let d='',pen=false,last=null;const step=Math.max(1,Math.floor(o.xs.length/(W*1.5)));for(let i=0;i<o.xs.length;i+=step){const v=q.v[i];if(v==null){pen=false;continue}d+=(pen?'L':'M')+X(o.xs[i]).toFixed(1)+','+Y(v).toFixed(1);pen=true;last=i}
+   const fade=o.focus!=null&&o.focus>=0&&q.k!==undefined&&q.k!==o.focus;
+   h+=`<path d="${d}" fill="none" stroke="${q.c}" stroke-width="${q.w||2}" stroke-linejoin="round" ${q.dash?'stroke-dasharray="6 4"':''} opacity="${fade?.18:1}"/>`;
+   if(q.endDot&&last!=null)h+=`<circle cx="${X(o.xs[last])}" cy="${Y(q.v[last])}" r="5" fill="${q.c}" stroke="var(--bg)" stroke-width="2"/>`;
+   if(o.endLab&&!small()&&last!=null&&!q.noLegend)ends.push({y:Y(q.v[last]),n:q.short||q.n,fade})});
+  h+='</g>';
+  ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<14)ends[i].y=ends[i-1].y+14;
+  ends.forEach(e=>{h+=`<text x="${W-m.r+6}" y="${e.y+4}" style="fill:var(--ink);opacity:${e.fade?.35:1}">${e.n}</text>`});
+  if(o.ann)o.ann.forEach(([x,y,t,al])=>{const px=X(x),py=Y(y),r=al[0]==='r';h+=`<circle cx="${px}" cy="${py}" r="4.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><text x="${px+(r?-9:9)}" y="${py+(al.includes('b')?18:-8)}" text-anchor="${r?'end':'start'}" style="fill:var(--ink);font-weight:600">${small()&&t.length>22?t.split(':')[0]:t}</text>`});
+  h+=`<line class="cx" y1="${m.t}" y2="${H-m.b}" stroke="var(--mut)" stroke-dasharray="2 3" opacity="0"/>`;
+  s.innerHTML=h};
+ o.redraw=draw;new ResizeObserver(draw).observe(s);
+ const hide=()=>{tip.style.opacity=0;s.querySelector('.cx')?.setAttribute('opacity',0)};
+ s.addEventListener('pointerleave',hide);
+ s.addEventListener('pointermove',e=>{if(!X)return;const r=s.getBoundingClientRect(),px=e.clientX-r.left;const v=o.x[0]+(px-m.l)/(r.width-m.l-m.r)*(o.x[1]-o.x[0]);if(v<o.x[0]||v>o.x[1])return hide();
+  let lo=0,hi=o.xs.length-1;while(hi-lo>1){const md=(lo+hi)>>1;if(o.xs[md]<v)lo=md;else hi=md}const i=Math.abs(o.xs[lo]-v)<Math.abs(o.xs[hi]-v)?lo:hi;
+  const rows=o.series.filter(q=>q.v[i]!=null&&!q.noTip).map(q=>`<span class="tr"><i class="sw" style="background:${q.c}"></i>${q.short||q.n}<b>${o.fy(q.v[i])}</b></span>`).join('');
+  const cx=s.querySelector('.cx');cx.setAttribute('x1',X(o.xs[i]));cx.setAttribute('x2',X(o.xs[i]));cx.setAttribute('opacity',1);
+  tip.innerHTML=`<span class="th">${o.fx(o.xs[i])}</span>${rows}`;tip.style.left=Math.min(Math.max(X(o.xs[i]),90),r.width-90)+'px';tip.style.top=(m.t+20)+'px';tip.style.opacity=1});
+ return o}
+
+const fV=v=>v.toFixed(3)+' V',fH=v=>v.toFixed(2)+' h';
+lchart('c-why',{xs:WHY.xs,x:[0,WHY.te],y:[2.9,4.3],xt:[0,.5,1,1.5,2,2.5,3,3.5].filter(v=>v<=WHY.te),yt:[3,3.4,3.8,4.2],yu:'V',xl:'Time (h)',fx:fH,fy:fV,ph:WHY.ph,legend:'l-why',endLab:true,
+ hl:[[4.2,'Upper limit 4.2 V'],[3.0,'Lower limit 3.0 V']],
+ series:[{n:'Cell 1 (highest SOC)',short:'Cell 1',c:C1,v:WHY.V[0]},{n:'Cells 2 and 3',short:'Cell 2',c:CG,v:WHY.V[1],w:1.5},{n:'',short:'Cell 3',c:CG,v:WHY.V[2],w:1.5,noLegend:true},{n:'Cell 4 (lowest SOC)',short:'Cell 4',c:C2,v:WHY.V[3]}],
+ ann:[[WHY.tc,4.2,'Cell 1 full: charging stops','r'],[WHY.td,3.0,'Cell 4 empty: discharge stops','rb']]});
+lchart('c-passive',{xs:PAS.xs,x:[0,9],y:[4.04,4.21],xt:[0,1,2,3,4,5,6,7,8,9],yt:[4.05,4.09,4.13,4.17],yu:'V',xl:'Time (h)',fx:fH,fy:fV,ph:PAS.ph,legend:'l-passive',
+ series:[{n:'Cell 1',c:C1,v:PAS.V[0]},{n:'Cell 2',c:CG,v:PAS.V[1],w:1.5},{n:'Cell 3',c:CG,v:PAS.V[2],w:1.5},{n:'Cell 4 (lowest, not bled)',short:'Cell 4',c:C2,v:PAS.V[3]}]});
+lchart('c-active',{xs:ACT.xs,x:[0,ACT.xs[ACT.xs.length-1]],y:[2.9,4.3],xt:[0,.5,1,1.5,2],yt:[3,3.4,3.8,4.2],yu:'V',xl:'Time (h)',fx:fH,fy:fV,legend:'l-active',
+ hlL:true,ph:[[0,ACT.tB,'d'],[ACT.tB,ACT.xs[ACT.xs.length-1],'r']],hl:[[3.0,'Lower limit 3.0 V']],
+ series:[{n:'Weak cell, no balancing',short:'Weak, none',c:C2,v:ACT.wA,endDot:true},{n:'Weak cell, active balancing',short:'Weak, active',c:C1,v:ACT.wB},{n:'Healthy cell, active balancing',short:'Healthy, active',c:CG,v:ACT.hB,w:1.5}],
+ ann:[[ACT.tA,3.0,'Stops here without balancing','r']]});
+const sigO=lchart('c-sig',{xs:SIG.xs,x:[0,24],y:[-90,40],xt:[0,4,8,12,16,20,24],yt:[-80,-60,-40,-20,0,20,40],yu:'mV',xl:'Time (h)',fx:v=>v.toFixed(1)+' h',fy:v=>(v>0?'+':'')+v.toFixed(1)+' mV',legend:'l-sig',zero:true,focus:-1,
+ ph:[[0,2,'d','Drive'],[2,10,'r','Parked'],[10,12,'c','Charge'],[12,24,'r','Parked']],
+ series:[{n:'Low capacity (85 %)',short:'Low capacity',c:C2,v:SIG.D[0],k:0},{n:'Self-discharge (37 mA leak)',short:'Self-discharge',c:C3,v:SIG.D[1],k:1},{n:'High resistance (2×)',short:'Resistance',c:C1,v:SIG.D[2],k:2}]});
+document.querySelectorAll('#seg button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));sigO.focus=+b.dataset.k;sigO.redraw()}));
+
+/* snapshot dot chart */
+{const el=document.getElementById('c-snap'),s=el.querySelector('svg'),tip=el.querySelector('.tip');let X,Y,m;
+ const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;m={l:small()?40:50,r:12,t:30,b:34};X=v=>m.l+(v-.5)/96*(W-m.l-m.r);Y=v=>m.t+(1-(v+50)/70)*(H-m.t-m.b);
+  const sd=SNAP.sd;let h=`<rect x="${m.l}" y="${Y(3*sd)}" width="${W-m.l-m.r}" height="${Y(-3*sd)-Y(3*sd)}" fill="var(--ink)" opacity=".06"/>`;
+  h+=`<text x="${(m.l+W-m.r)/2}" y="${m.t-8}" text-anchor="middle" style="font-weight:600;fill:var(--mut)">Rest snapshot · all cells measured at the same moment</text>`;
+  [-40,-20,0,20].forEach((v,i,a)=>{h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end">${v}${i===a.length-1?' mV':''}</text>`});
+  h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mut)" opacity=".6"/>`;
+  [1,24,48,72,96].forEach(v=>{h+=`<text x="${X(v)}" y="${H-m.b+18}" text-anchor="middle">${v}</text>`});
+  h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--ln)"/><text x="${W-m.r}" y="${H-2}" text-anchor="end">Cell number</text>`;
+  h+=`<text x="${W-m.r-4}" y="${Y(3*sd)-6}" text-anchor="end">±3σ</text>`;
+  SNAP.d.forEach((v,i)=>{const o=i===36;h+=`<circle cx="${X(i+1)}" cy="${Y(v)}" r="${o?6:3.5}" fill="${o?C2:CG}" stroke="var(--bg)" stroke-width="${o?2:1}"/>`});
+  h+=`<text x="${X(37)+10}" y="${Y(SNAP.d[36])+4}" style="fill:var(--ink);font-weight:600">Cell 37</text>`;
+  s.innerHTML=h};
+ new ResizeObserver(draw).observe(s);
+ s.addEventListener('pointerleave',()=>tip.style.opacity=0);
+ s.addEventListener('pointermove',e=>{if(!X)return;const r=s.getBoundingClientRect(),i=Math.round((e.clientX-r.left-m.l)/(r.width-m.l-m.r)*96+.5)-1;if(i<0||i>95){tip.style.opacity=0;return}
+  tip.innerHTML=`<span class="th">Cell ${i+1}</span><span class="tr">Deviation from median<b>${(SNAP.d[i]>0?'+':'')+SNAP.d[i].toFixed(1)} mV</b></span>`;tip.style.left=Math.min(Math.max(X(i+1),90),r.width-90)+'px';tip.style.top=(Y(SNAP.d[i])-6)+'px';tip.style.opacity=1})}
+
+/* abbreviations */
+const AB={"AFE":"Analog Front End, the chip that measures cell voltages","BMS":"Battery Management System","DC-DC":"Direct Current to Direct Current (converter)","EC":"Ethylene Carbonate, an electrolyte solvent","EV":"Electric Vehicle","HF":"Hydrofluoric acid","LAM":"Loss of Active Material","LFP":"Lithium Iron Phosphate","LLI":"Loss of Lithium Inventory","LOF":"Local Outlier Factor","MOSFET":"Metal-Oxide-Semiconductor Field-Effect Transistor","OCV":"Open-Circuit Voltage (resting voltage)","SEI":"Solid Electrolyte Interphase","SOC":"State Of Charge","SOH":"State Of Health","TM":"Transition Metal (such as manganese, nickel or cobalt)"};
+document.getElementById('abrows').innerHTML=Object.keys(AB).sort().map(k=>`<tr><td>${k}</td><td>${AB[k]}</td></tr>`).join('');
+{const keys=Object.keys(AB).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[/-]/g,m=>'\\'+m));const re=new RegExp('(?<![\\w-])('+keys.join('|')+')s?(?![\\w-])','g');
+ document.querySelectorAll('header p,#why,#passive,#active,#data,#causes,#inside,#summary').forEach(root=>{const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('svg,abbr,.pill,.stamp,script,h1,h2,.tag,.tip,a,.legend,.seg')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});const ns=[];while(w.nextNode())ns.push(w.currentNode);
+  ns.forEach(n=>{if(!re.test(n.data))return;re.lastIndex=0;const f=document.createDocumentFragment();let last=0;n.data.replace(re,(m,k,i)=>{f.append(n.data.slice(last,i));const a=document.createElement('abbr');a.title=AB[k];a.textContent=m;f.append(a);last=i+m.length});f.append(n.data.slice(last));n.replaceWith(f)})})}
+
+/* ---------- isometric pixel engine (shared with Part 1) ---------- */
+const shade=(h,f)=>{const n=parseInt(h.slice(1),16);return`rgb(${Math.min(255,(n>>16)*f)|0},${Math.min(255,(n>>8&255)*f)|0},${Math.min(255,(n&255)*f)|0})`};
+const K={g1:'#5a7a4d',g2:'#537248',asph:'#2c2f36',conc:'#b4b8bf',white:'#eceef1',dark:'#2a2d34',glass:'#1b1e26',ac:'#4aa3ff',red:'#d8343b',blue:'#3b66d8',silver:'#c3c7cf',wood:'#6b4a35',leaf:'#3f6d42',leaf2:'#4b7d4b',amber:'#f2b33d',green:'#5fd46b'};
+function mk(id,W,H,xm,ym,hm){const host=document.getElementById(id),cv=host.querySelector('canvas');cv.width=W;cv.height=H;
+ const s=xm+ym,Z=Math.min(.92*W/(s*8),(H-12)/(s*4+hm*8)),ox=W/2+(ym-xm)*4*Z,oy=(H-(s*4+hm*8)*Z)/2+hm*8*Z;
+ const S={host,g:cv.getContext('2d'),W,H,q:[],L:[]};S.P=(x,y,z)=>[Math.round(ox+(x-y)*8*Z),Math.round(oy+(x+y)*4*Z-z*8*Z)];return S}
+function poly(S,p,c){const g=S.g;g.fillStyle=c;g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill()}
+function dbox(S,x,y,z,w,d,h,c){const P=S.P;
+ poly(S,[P(x,y+d,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x,y+d,z+h)],shade(c,.8));
+ poly(S,[P(x+w,y,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x+w,y,z+h)],shade(c,.62));
+ poly(S,[P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)],c);
+ const g=S.g,a=P(x,y+d,z+h),b=P(x+w,y+d,z+h),e=P(x+w,y,z+h);g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=1;g.beginPath();g.moveTo(a[0],a[1]+.5);g.lineTo(b[0],b[1]+.5);g.lineTo(e[0],e[1]+.5);g.stroke()}
+function box(S,x,y,z,w,d,h,c,k){S.q.push({k:k??(x+w/2+y+d/2+z*.02),f:()=>dbox(S,x,y,z,w,d,h,c)})}
+function add(S,k,f){S.q.push({k,f})}
+function flush(S){S.q.sort((a,b)=>a.k-b.k).forEach(o=>o.f());S.q=[]}
+function flat(S,x,y,w,d,c,z=0){const P=S.P;poly(S,[P(x,y,z),P(x+w,y,z),P(x+w,y+d,z),P(x,y+d,z)],c)}
+function island(S,x0,y0,x1,y1,c1=K.g1,c2=K.g2,side='#3d5636'){dbox(S,x0,y0,-.7,x1-x0,y1-y0,.7,side);for(let i=x0;i<x1;i++)for(let j=y0;j<y1;j++)flat(S,i,j,1,1,(i+j)%2?c1:c2)}
+function roadX(S,x0,x1,y,w=2.2){flat(S,x0,y,x1-x0,w,K.asph);for(let x=x0+.4;x<x1-.5;x+=1.6)flat(S,x,y+w/2-.06,.8,.12,'#e2b64a')}
+function roadY(S,y0,y1,x,w=2.2){flat(S,x,y0,w,y1-y0,K.asph);for(let y=y0+.4;y<y1-.5;y+=1.6)flat(S,x+w/2-.06,y,.12,.8,'#e2b64a')}
+function tree(S,x,y,s=1){const k=x+y+1.2;box(S,x+.4*s,y+.4*s,0,.3*s,.3*s,1*s,K.wood,k);box(S,x,y,1*s,1.1*s,1.1*s,1.1*s,K.leaf,k+.001);box(S,x+.25*s,y+.25*s,2.1*s,.6*s,.6*s,.5*s,K.leaf2,k+.002)}
+function car(S,x,y,dir,c,z=0,s=1){const L=2.2*s,B=1*s,k=dir==='x'?x+L/2+y+B/2:x+B/2+y+L/2;add(S,k-.01,()=>flat(S,x-.1,y+.1,dir==='x'?L+.2:B+.2,dir==='x'?B+.2:L+.2,'rgba(0,0,0,.28)',z));
+ if(dir==='x'){box(S,x,y,z+.15,L,B,.45*s,c,k);box(S,x+.25*L,y+.1*s,z+.15+.45*s,.5*L,.8*s,.32*s,K.glass,k+.001)}else{box(S,x,y,z+.15,B,L,.45*s,c,k);box(S,x+.1*s,y+.25*L,z+.15+.45*s,.8*s,.5*L,.32*s,K.glass,k+.001)}}
+function pkt(S,x,y,z,c=K.ac){add(S,99,()=>{const [px,py]=S.P(x,y,z);const g=S.g;g.fillStyle=c==K.ac?'rgba(74,163,255,.28)':'rgba(255,255,255,.15)';g.fillRect(px-4,py-4,8,8);g.fillStyle=c;g.fillRect(px-2,py-2,4,4);g.fillStyle='#fff';g.fillRect(px-1,py-2,2,1)})}
+const lerp=(pts,u)=>{u=Math.max(0,Math.min(.9999,u));const n=pts.length-1,i=Math.floor(u*n),f=u*n-i,a=pts[i],b=pts[i+1];return a.map((v,j)=>v+(b[j]-v)*f)};
+function wire(S,pts,c='#111',k=98){add(S,k,()=>{const g=S.g;g.strokeStyle=c;g.lineWidth=1;g.beginPath();pts.forEach((p,i)=>{const q=S.P(...p);i?g.lineTo(q[0]+.5,q[1]+.5):g.moveTo(q[0]+.5,q[1]+.5)});g.stroke()})}
+function cloud(S,x,y,z){const k=200;box(S,x,y,z,3,2,.7,'#f4f6f8',k);box(S,x+.6,y+.3,z+.7,1.8,1.3,.5,'#ffffff',k+1);box(S,x+2.2,y+.8,z+.2,1.4,1.4,.6,'#e9edf1',k+.5)}
+function tower(S,x,y,h=7){box(S,x,y,0,.45,.45,h,'#9aa0a8');box(S,x-.25,y-.25,h,.95,.95,.55,'#d5d8dd');box(S,x+.1,y+.1,h+.55,.25,.25,.9,'#9aa0a8')}
+function pill(S,cls,html){const e=document.createElement('div');e.className='pill '+(cls||'');e.innerHTML=html;S.host.appendChild(e);S.L.push(e);return e}
+function place(S,e,x,y,z){const [px,py]=S.P(x,y,z);e.style.left=(px/S.W*100)+'%';e.style.top=(py/S.H*100)+'%'}
+function setT(e,t){const s=e.querySelector('.t');if(s&&s.textContent!==t)s.textContent=t}
+function screen(S,x0,y,z0,w,h,c){const P=S.P;poly(S,[P(x0,y,z0),P(x0+w,y,z0),P(x0+w,y,z0+h),P(x0,y,z0+h)],c)}
+
+
+const hexA=(h,a)=>{const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`};
+function ion(S,x,y,z,c,k=99,sz=2){add(S,k,()=>{const[px,py]=S.P(x,y,z),g=S.g;g.fillStyle=hexA(c,.3);g.fillRect(px-sz*2,py-sz*2,sz*4,sz*4);g.fillStyle=c;g.fillRect(px-sz,py-sz,sz*2,sz*2)})}
+const ease=x=>.5-.5*Math.cos(Math.PI*Math.max(0,Math.min(1,x)));
+const conv=u=>u<.14?1:u<.8?1-ease((u-.14)/.66):0;
+function cellCol(S,x,y,lv,w=1.6,h=4,col){const k=x+w/2+y+w/2,f=Math.max(.05,lv)*h;col=col||(lv<.5?'#f2b33d':'#5fd46b');
+ box(S,x,y,0,w,w,f,col,k);box(S,x,y,f,w,w,h-f,'#3a4150',k+.001);box(S,x+.2,y+w/2-.2,h,.4,.4,.22,'#c3c7cf',k+.002);box(S,x+w-.6,y+w/2-.2,h,.4,.4,.22,'#d8343b',k+.003)}
+const scenes=[];
+function scene(id,W,H,xm,ym,hm,init,fn){const S=mk(id,W,H,xm,ym,hm);init(S);scenes.push({S,fn,vis:false})}
+
+/* HERO: a series string drifting out of balance, then balanced */
+scene('s-hero',480,200,24,10,5.6,S=>{S.a=pill(S,'w','<span class="t">Spread</span>');S.hi=pill(S,'b','<span class="t">V</span>');S.lo=pill(S,'o','<span class="t">V</span>')},(S,t)=>{
+ island(S,0,0,24,10,'#3a3e46','#363940','#24262b');
+ box(S,.8,.5,0,22.4,1.3,.45,'#1f5f3f');for(let i=0;i<8;i++)box(S,1.6+i*2.75,.8,.45,.7,.6,.25,'#111');
+ const D=[.10,-.04,.02,-.13,.06,0,-.07,.05],u=(t%14)/14,g=conv(u),y=4,w=1.6,h=4;const xs=D.map((_,i)=>1.2+i*2.75),lv=D.map(d=>.6+d*g*.5);
+ xs.forEach((x,i)=>{cellCol(S,x,y,lv[i],w,h);wire(S,[[x+.4,y+.8,h+.2],[1.9+i*2.75,1.4,.7]],'rgba(242,179,61,.55)',97);if(i<7)box(S,x+w-.4,y+.5,h+.22,2.75-w+.8,.6,.08,'#b8bcc3',x+y+5)});
+ let hi=0,lo=0;lv.forEach((v,i)=>{if(v>lv[hi])hi=i;if(v<lv[lo])lo=i});
+ if(g>.02&&g<.98)for(let k=0;k<3;k++){const ph=(t*.7+k/3)%1;ion(S,...lerp([[xs[hi]+.8,y+.8,h+.4],[xs[hi]+.8,y+.8,h+1.6],[xs[lo]+.8,y+.8,h+1.6],[xs[lo]+.8,y+.8,h+.4]],ph),'#4aa3ff')}
+ const V=lv.map(ocv),sp=Math.round((Math.max(...V)-Math.min(...V))*1000);
+ setT(S.a,g>.98?'Out of balance · '+sp+' mV':g>.02?'Balancing · '+sp+' mV':'Balanced');setT(S.hi,V[hi].toFixed(2)+' V');setT(S.lo,V[lo].toFixed(2)+' V');
+ S.hi.style.opacity=S.lo.style.opacity=g>.02?1:0;
+ place(S,S.a,12,y+.8,h+3.6);place(S,S.hi,xs[hi]+.8,y+.8,h+.9);place(S,S.lo,xs[lo]+.8,y+.8,h+.9);
+ flush(S)});
+
+/* PASSIVE */
+function board(S){island(S,0,0,14,9,'#3a3e46','#363940','#24262b');box(S,.5,6,0,13,2.4,.3,'#1f5f3f')}
+scene('s-passive',320,200,14,9,5.4,S=>{S.a=pill(S,'o','Heat · 150 mA');S.b=pill(S,'w','Target: lowest cell');S.c=pill(S,'b','<span class="t">Spread</span>')},(S,t)=>{
+ board(S);const D=[.18,.12,.06,0],u=(t%12)/12,g=conv(u),y=1.8,w=1.8,h=3.8;
+ D.forEach((d,i)=>{const x=1+i*3.2,lv=.62+d*g,on=d*g>.004,rx=x+.35,ry=6.6;cellCol(S,x,y,lv,w,h);
+  box(S,rx,ry,.3,1.1,.5,.35,on?'#ff6b3d':'#5b6170',rx+ry+1);box(S,rx+1.3,ry,.3,.4,.4,.25,'#111',rx+ry+2);
+  wire(S,[[x+.9,y+w,.8],[x+.9,ry,.65]],'rgba(195,199,207,.7)',3);
+  if(on)for(let k=0;k<4;k++){const ph=(t*.8+k/4)%1;add(S,99,()=>{const[px,py]=S.P(rx+.55,ry+.25,.75+ph*2.8);S.g.fillStyle=`rgba(255,120,60,${(1-ph)*.9})`;S.g.fillRect(px-1+(k%2?3:-3),py,3,3)})}});
+ const sp=Math.round(D[0]*g*95);setT(S.c,g>.02?'Spread '+sp+' mV':'Balanced');
+ S.a.style.opacity=D[0]*g>.004?1:0;place(S,S.a,1.9,6.85,3.6);place(S,S.b,10.9,y+.9,h+1);place(S,S.c,6.6,y+.9,h+2.6);
+ flush(S)});
+
+/* ACTIVE */
+scene('s-active',320,200,14,9,5.4,S=>{S.a=pill(S,'b','Energy moved, not burned');S.b=pill(S,'w','Inductor or capacitor');S.c=pill(S,'','<span class="t">Spread</span>')},(S,t)=>{
+ board(S);const D=[.12,-.10,.06,-.08],u=(t%12)/12,g=conv(u),y=1.8,w=1.8,h=3.8,xs=D.map((_,i)=>1+i*3.2);
+ D.forEach((d,i)=>{const x=xs[i];cellCol(S,x,y,.56+d*g,w,h);wire(S,[[x+.9,y+w,.8],[x+.9,6.6,.6]],'rgba(195,199,207,.7)',3)});
+ box(S,5.4,6.5,.3,3,1.3,.9,'#2f6fe0',13);for(let k=0;k<5;k++)add(S,13.5,()=>flat(S,5.6+k*.55,6.55,.3,1.2,'#9cc3ff',1.21));
+ if(g>.02&&g<.98)[[0,1],[2,3]].forEach(([a,b],j)=>{for(let k=0;k<2;k++){const ph=(t*.55+k/2+j*.25)%1;ion(S,...lerp([[xs[a]+.9,y+w,1.6],[xs[a]+.9,7.1,1.8],[6.9,7.1,2.2],[xs[b]+.9,7.1,1.8],[xs[b]+.9,y+w,1.6]],ph),'#4aa3ff')}});
+ setT(S.c,g>.02?'Spread '+Math.round(.22*g*95)+' mV':'Balanced');
+ place(S,S.a,6.6,y+.9,h+2.6);place(S,S.b,6.9,7.1,1.9);place(S,S.c,6.6,y+.9,h+1.4);S.c.style.opacity=.9;
+ flush(S)});
+
+/* CELL-LEVEL SCENES */
+const AX=[.9,2.3,3.7,5.1],CX=[8,9.4,10.8,12.2],PY=[.5,2.5,4.5,6.5],PS=1.2,PH_=1.3;
+function cellBase(S,o){island(S,0,0,14.4,8.6,'#22303d','#203040','#151d26');
+ box(S,-.1,0,0,.5,8.6,2.8,'#c77b45',0);
+ AX.forEach(x=>PY.forEach(y=>{const k=x+y+1.2;box(S,x,y,0,PS,PS,PH_,'#5c6370',k);if(o.sei)box(S,x-.04,y-.04,PH_,PS+.08,PS+.08,o.sei,'#e0913a',k+.001)}));
+ if(o.anode)o.anode(S);flush(S);
+ const P=S.P;poly(S,[P(6.7,0,2.8),P(7.1,0,2.8),P(7.1,8.6,2.8),P(6.7,8.6,2.8)],'rgba(240,244,248,.55)');poly(S,[P(7.1,0,0),P(7.1,8.6,0),P(7.1,8.6,2.8),P(7.1,0,2.8)],'rgba(230,236,242,.22)');poly(S,[P(6.7,8.6,0),P(7.1,8.6,0),P(7.1,8.6,2.8),P(6.7,8.6,2.8)],'rgba(230,236,242,.5)');
+ CX.forEach(x=>PY.forEach(y=>{const k=x+y+1.2,gp=o.crack||0;if(gp){box(S,x,y,0,PS/2-gp/2,PS,PH_,'#4f86d9',k);box(S,x+PS/2+gp/2,y,0,PS/2-gp/2,PS,PH_*.92,'#4f86d9',k+.01)}else box(S,x,y,0,PS,PS,PH_,'#4f86d9',k)}));
+ box(S,13.9,0,0,.5,8.6,2.8,'#c3c7cf',30);
+ if(o.cathode)o.cathode(S)}
+const path=(c,r,a,r2)=>[[CX[c]+.6,PY[r]+.6,PH_+.15],[7.6,PY[r]+.9,1.1],[6.3,PY[r2]+.9,1.1],[AX[a]+.6,PY[r2]+.6,PH_+.15]];
+function labels(S){S.an=pill(S,'','Anode · graphite');S.ca=pill(S,'','Cathode · metal oxide')}
+function placeLabels(S){place(S,S.an,3.2,8.6,0);place(S,S.ca,10.8,8.6,0)}
+
+scene('s-sei',320,200,14.4,8.6,3.4,S=>{labels(S);S.a=pill(S,'o','SEI crust thickens');S.b=pill(S,'b','<span class="t">Li</span>')},(S,t)=>{
+ const u=(t%16)/16;cellBase(S,{sei:.05+.34*u,cathode:S=>{for(let i=0;i<8;i++){const q=t*.32+i/8,p=q%1,n=Math.floor(q);const r=(i+n)%4,c=(i*3+n)%4,a=(i*5+n*3)%4,r2=(r+n+i)%4,trap=(n*7+i)%3===0;
+  if(p>.94&&!trap)continue;const pos=lerp(path(c,r,a,r2),Math.min(p,.82));ion(S,...pos,trap&&p>.72?'#e0913a':'#7fe0ff')}}});
+ setT(S.b,'Cyclable lithium '+(100-9*u).toFixed(1)+' %');placeLabels(S);place(S,S.a,AX[1]+.6,PY[0]+.6,PH_+1.6);place(S,S.b,7,4.3,4.6);
+ flush(S)});
+
+scene('s-plating',320,200,14.4,8.6,3.4,S=>{labels(S);S.a=pill(S,'w','Cold · fast charge');S.b=pill(S,'o','Metallic lithium');S.c=pill(S,'','<span class="t">Li</span>')},(S,t)=>{
+ const u=(t%14)/14;cellBase(S,{anode:S=>{AX.forEach((x,i)=>PY.forEach((y,j)=>{const hz=(.12+.9*u)*(.5+.5*((i*3+j*5)%4)/3);box(S,x+.35,y+.35,PH_,.22,.22,hz,'#e6e9ee',x+y+1.3);box(S,x+.75,y+.7,PH_,.18,.18,hz*.6,'#d0d5dc',x+y+1.31)}));
+  PY.forEach((y,j)=>{const L=(.1+.5*u)*(j%2?1:.75);box(S,AX[3]+PS,y+.5,.55,L,.2,.2,'#e6e9ee',AX[3]+y+2);box(S,AX[3]+PS+L*.6,y+.35,.75,.15,.15,.15,'#e6e9ee',AX[3]+y+2.01)})},
+  cathode:S=>{for(let i=0;i<10;i++){const q=t*.55+i/10,p=q%1,n=Math.floor(q);const r=(i+n)%4,c=(i*3+n)%4,a=(i*5+n)%4;const pos=lerp(path(c,r,a,r),Math.min(p,.86));ion(S,...pos,p>.8?'#e6e9ee':'#7fe0ff')}}});
+ add(S,200,()=>{S.g.fillStyle='rgba(140,190,255,.07)';S.g.fillRect(0,0,S.W,S.H)});
+ setT(S.c,'Cyclable lithium '+(100-12*u).toFixed(1)+' %');placeLabels(S);place(S,S.a,7,4.3,4.6);place(S,S.b,AX[1]+.6,PY[0]+.6,PH_+2.1);place(S,S.c,11,PY[0]+.6,PH_+2.2);
+ flush(S)});
+
+scene('s-tm',320,200,14.4,8.6,3.4,S=>{labels(S);S.a=pill(S,'w','Particles crack · LAM');S.b=pill(S,'o','Mn²⁺ dissolves');S.c=pill(S,'','Deposits damage SEI')},(S,t)=>{
+ const u=(t%16)/16,nd=Math.floor(u*14);cellBase(S,{crack:.04+.3*u,sei:.05+.18*u,anode:S=>{for(let k=0;k<nd;k++){const x=AX[k%4]+.2+((k*37)%7)*.11,y=PY[(k*3)%4]+.2+((k*53)%7)*.11;add(S,x+y+1.5,()=>flat(S,x,y,.18,.18,'#c77dff',PH_+.05+.05+.18*u))}},
+  cathode:S=>{for(let i=0;i<4;i++){const q=t*.22+i/4,p=q%1,n=Math.floor(q);const r=(i+n)%4,c=(i*3+n)%4,a=(i*5+n)%4;ion(S,...lerp(path(c,r,a,(r+1)%4),Math.min(p,.88)),'#c77dff')}
+   for(let i=0;i<5;i++){const q=t*.3+i/5,p=q%1,n=Math.floor(q);const r=(i+n)%4,c=(i*3+n)%4,a=(i*5+n*3)%4;if(p<.9)ion(S,...lerp(path(c,r,a,r),p),'#7fe0ff',99,1.5)}}});
+ placeLabels(S);place(S,S.a,CX[2]+.6,PY[0]+.6,PH_+1.6);place(S,S.b,7,4.3,4.6);place(S,S.c,AX[0]+.6,PY[1]+.6,PH_+1.4);
+ flush(S)});
+
+scene('s-short',320,200,14.4,8.6,3.4,S=>{labels(S);S.a=pill(S,'o','Micro short');S.b=pill(S,'w','No load, still discharging');S.c=pill(S,'b','<span class="t">V</span>')},(S,t)=>{
+ const u=(t%16)/16,fy=4.9;cellBase(S,{cathode:S=>{box(S,AX[3]+PS,fy,.55,CX[0]-AX[3]-PS,.2,.2,'#e6e9ee',40);
+  const fl=.5+.5*Math.sin(t*17)*Math.sin(t*5.3);add(S,98,()=>{const[px,py]=S.P(6.9,fy+.1,.7);S.g.fillStyle=`rgba(255,212,59,${.18+.25*fl})`;S.g.fillRect(px-9,py-9,18,18)});
+  for(let i=0;i<4;i++){const p=(t*1.1+i/4)%1;ion(S,...lerp([[AX[3]+PS,fy+.1,.7],[CX[0],fy+.1,.7]],p),'#ffd43b')}
+  for(let i=0;i<5;i++){const q=t*.28+i/5,p=q%1,n=Math.floor(q);const r=(i+n)%4,a=(i*3+n)%4,c=(i*5+n)%4;const P_=path(c,r,a,r).slice().reverse();if(p<.9)ion(S,...lerp(P_,p),'#7fe0ff')}}});
+ setT(S.c,'Open-circuit '+(3.712-.022*u).toFixed(3)+' V');placeLabels(S);place(S,S.a,6.9,fy+.1,1.5);place(S,S.b,7,1.5,4.8);place(S,S.c,11,PY[0]+.6,PH_+2);
+ flush(S)});
+
+/* ---------- loop ---------- */
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const io=new IntersectionObserver(es=>es.forEach(e=>{const s=scenes.find(s=>s.S.host===e.target);if(s)s.vis=e.isIntersecting}));
+scenes.forEach(s=>io.observe(s.S.host));
+const frame=ms=>{const t=ms/1000;scenes.forEach(s=>{if(s.vis||!s.drawn){s.S.g.clearRect(0,0,s.S.W,s.S.H);s.fn(s.S,still?5:t);s.drawn=true}});if(!still)requestAnimationFrame(frame)};
+requestAnimationFrame(frame);
+}
+
+</script>
+</body>
+</html>
+
+{% endraw %}
