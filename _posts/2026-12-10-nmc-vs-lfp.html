@@ -1,0 +1,592 @@
+---
+layout: null
+title: "NMC vs LFP: two cathodes, two sets of trade-offs"
+section: battery
+lang: en-US
+permalink: /nmc-vs-lfp/
+description: "How NMC and LFP lithium-ion batteries differ in structure, energy density, lifetime, cost and safety; why NMC is more prone to violent thermal runaway; and why LFP's flat open-circuit voltage makes SOC estimation, capacity estimation and degradation prediction hard for models and data analysis."
+image: /images/battery/nmc-vs-lfp.jpg
+thumb: /images/battery/nmc-vs-lfp.jpg
+tagline: "Energy density versus stability, and why LFP's flat voltage curve is hard to read."
+summary: "NMC packs more energy into each kilogram; LFP lasts longer, costs less and is far harder to set on fire. This note animates both trade-offs, then shows why LFP's flat open-circuit voltage makes SOC estimation, capacity estimation and degradation prediction so hard, with references."
+tags: [NMC, LFP, Thermal runaway, SOC estimation, OCV, Degradation]
+excerpt: "Most EV batteries today use one of two cathodes: a layered nickel-manganese-cobalt oxide, or olivine iron phosphate. They lead to different cars, different failure modes, and very different data."
+---
+{% raw %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NMC vs LFP: two cathodes, two sets of trade-offs · Derd (Data nerd)</title>
+<meta name="description" content="How NMC and LFP lithium-ion batteries differ in structure, energy density, lifetime, cost and safety; why NMC is more prone to violent thermal runaway; and why LFP's flat open-circuit voltage makes SOC estimation, capacity estimation and degradation prediction hard for models and data analysis.">
+<link rel="canonical" href="https://soyounson.github.io/nmc-vs-lfp/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Battery notes, Part 3. Same system as Parts 1 and 2: white / true black, graphite ink, one blue accent,
+   isometric pixel scenes. Chemistry colours: NMC = blue, LFP = green. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#000000);--ink:light-dark(#1d1d1f,#f5f5f7);--mut:light-dark(#6e6e73,#a1a1a6);
+--sf:light-dark(#f5f5f7,#161617);--ln:light-dark(#d2d2d7,#333336);--ac:light-dark(#0071e3,#2997ff);
+--acs:light-dark(#e8f1fc,#0b2340);--grid:light-dark(#ececf0,#26262a);--truth:light-dark(#c7c7cc,#48484a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",system-ui,sans-serif;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5.4vw,56px);line-height:1.05;font-weight:700}
+h2{font-size:clamp(28px,3.6vw,40px);line-height:1.08;font-weight:700}
+h3{font-size:19px;line-height:1.3;font-weight:600}
+p{margin:0 0 1em;max-width:68ch}
+a{color:var(--ac)}
+.wrap{max-width:1180px;margin:0 auto}
+.band{padding:clamp(40px,6vw,96px) max(5vw,16px)}
+.alt{background:var(--sf)}
+.lead{font-size:clamp(18px,2vw,21px);color:var(--mut);line-height:1.5;max-width:60ch}
+.kick{color:var(--ac);font-weight:600;font-size:17px;margin-bottom:10px}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.8) blur(18px);-webkit-backdrop-filter:saturate(1.8) blur(18px);border-bottom:1px solid var(--ln)}
+nav .scroll{display:flex;gap:22px;padding:12px max(5vw,16px);max-width:1180px;margin:0 auto;font-size:13px;white-space:nowrap;scrollbar-width:none}
+nav a{color:var(--mut);text-decoration:none}nav a:hover{color:var(--ink)}nav b{color:var(--ink);font-weight:600;margin-right:8px;flex:none}
+.scene{position:relative;aspect-ratio:16/10;border-radius:22px;overflow:hidden;background:linear-gradient(180deg,#1b2530,#2a3a3f);box-shadow:0 1px 0 rgba(255,255,255,.04) inset}
+.scene.hero{aspect-ratio:12/5}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+.pill{position:absolute;transform:translate(-50%,-100%);background:rgba(18,18,20,.82);color:#fff;font:600 12px/1 -apple-system,BlinkMacSystemFont,"Inter",sans-serif;padding:6px 10px;border-radius:999px;white-space:nowrap;pointer-events:none;backdrop-filter:blur(6px)}
+.pill.b{background:#2f6fe0}.pill.o{background:#f2b33d;color:#1d1d1f}.pill.w{background:rgba(255,255,255,.92);color:#1d1d1f}
+.pill .bar{display:inline-block;width:46px;height:7px;border-radius:9px;background:rgba(255,255,255,.22);margin-left:7px;vertical-align:1px;overflow:hidden}
+.pill .bar i{display:block;height:100%;background:#5fd46b;border-radius:9px}
+.stamp{position:absolute;right:14px;top:14px;font:600 12px/1 -apple-system,"Inter",sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:7px 11px;border-radius:999px}
+.hero-grid{display:grid;gap:clamp(24px,4vw,48px)}
+.axes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:28px}
+.card{background:var(--bg);border-radius:18px;padding:22px 22px 18px}
+.alt .card{background:var(--bg)}.band:not(.alt) .card{background:var(--sf)}
+.card p{color:var(--mut);margin:6px 0 0;font-size:16px}
+.big{font-size:28px;font-weight:700;letter-spacing:-.02em;color:var(--ac);line-height:1}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cfig{position:relative;height:250px}.cfig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;touch-action:pan-y}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;font-weight:600;padding:5px 8px;border-radius:8px;white-space:nowrap;opacity:0;transition:opacity .12s;transform:translate(-50%,-130%)}
+svg text{fill:var(--mut);font-size:12px;font-family:inherit}
+.type{display:grid;gap:clamp(22px,3vw,40px);grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start;margin-top:28px}
+.type .note{font-size:13px;color:var(--mut);margin:8px 0 0}
+.specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:1px;background:var(--ln);border-radius:16px;overflow:hidden;margin:28px 0 22px}
+.specs div{background:var(--bg);padding:16px 18px}.alt .specs div{background:var(--bg)}.band:not(.alt) .specs div{background:var(--sf)}
+.specs small{display:block;color:var(--mut);font-size:13px}.specs strong{font-size:17px;font-weight:600}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.vars li{display:flex;align-items:center;gap:7px;font-size:14px;padding:6px 12px 6px 6px;border-radius:999px;border:1px solid var(--ln);background:var(--bg)}
+.tag{font-style:normal;flex:none;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:700}
+.tm{background:var(--ink);color:var(--bg)}.td{border:1.5px solid var(--ink);color:var(--ink)}.te{background:var(--ac);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:18px;font-size:14px;color:var(--mut);margin-top:14px}.legend span{display:flex;align-items:center;gap:7px}
+.cols{columns:2 340px;column-gap:40px}.cols p{break-inside:avoid}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:28px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:500;padding:10px 12px;border-bottom:1px solid var(--ln)}
+td{padding:14px 12px;border-bottom:1px solid var(--ln);vertical-align:top}
+td:first-child{font-weight:600;white-space:nowrap}td.n{white-space:nowrap}
+.to{margin-top:26px}
+.to-h,.to-r{display:grid;grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr);gap:16px;align-items:center}
+.to-h{font-size:13px;color:var(--mut);padding-bottom:10px;border-bottom:1px solid var(--ln)}.to-h span:first-child{text-align:right}
+.to-r{padding:12px 0;border-bottom:1px solid var(--ln)}
+.to-l,.to-s{display:flex;flex-direction:column;gap:5px}.to-l{align-items:flex-end;text-align:right}.to-s{align-items:flex-start}
+.to-l i,.to-s i{display:block;height:12px;border-radius:6px;min-width:12px}.to-l i{background:var(--ac)}.to-s i{background:var(--ink);opacity:.8}
+.to-v{font-size:13px;color:var(--mut);white-space:nowrap}
+.to-n{text-align:center;line-height:1.2}.to-n b{display:block;font-size:16px}.to-n small{font-size:12px;color:var(--mut)}
+@media(max-width:600px){.to-h,.to-r{grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr);gap:8px}.to-n small{display:none}.to-v{font-size:11px}.to-l i,.to-s i{height:10px}}
+abbr[title]{text-decoration:underline dotted 1px;text-underline-offset:3px;cursor:help}
+.abbr-t td:first-child{width:9em}
+.callout{border-radius:18px;background:var(--acs);padding:22px 24px;margin-top:28px}
+.callout p{margin:6px 0 0;color:var(--ink)}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px;margin-top:28px}
+ol.q{padding-left:1.2em;max-width:68ch}ol.q li{margin-bottom:10px}
+footer{color:var(--mut);font-size:13px}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:60px;scroll-behavior:smooth}
+@media(max-width:900px){.type{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-weight:400}.stack td:empty{display:none}.pill{font-size:10px;padding:4px 7px}.scene{border-radius:14px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+:root{--c1:light-dark(#0071e3,#2997ff);--c2:light-dark(#e8590c,#f76707);--c3:light-dark(#7a5af8,#9775fa);--cg:light-dark(#aeaeb2,#636366)}
+.cfig.tall{height:300px}
+.grid1{display:grid;gap:12px;margin-top:14px}.grid1 .card{padding:16px 18px}
+.sw{display:inline-block;width:14px;height:4px;border-radius:2px;flex:none}
+.legend .sw{width:16px}
+.tip{transform:translate(-50%,0);white-space:normal;display:grid;gap:3px;min-width:170px;padding:8px 10px;font-weight:500;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+.tip .th{font-weight:700}.tip .tr{display:flex;align-items:center;gap:6px}.tip .tr b{margin-left:auto;padding-left:10px;font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;background:var(--sf);padding:4px;border-radius:999px;margin:10px 0 6px}
+.alt .seg{background:var(--bg)}
+.seg button{font:500 13px/1 inherit;font-family:inherit;border:0;background:none;color:var(--mut);padding:8px 12px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.alt .seg button[aria-pressed=true]{background:var(--sf)}
+a.cite{font-size:.78em;vertical-align:super;line-height:0;text-decoration:none;margin-left:1px;font-weight:600}
+.mech{margin-top:56px;padding-top:40px;border-top:1px solid var(--ln)}.mech:first-child{border-top:0}
+.mech .type{margin-top:0}.mech .type.flip>.scene{order:2}
+.mech h3.mh{font-size:24px;letter-spacing:-.01em;margin-bottom:14px}
+@media(max-width:900px){.mech .type.flip>.scene{order:0}}
+.rxn{background:var(--sf);border-radius:14px;padding:14px 16px;margin:4px 0 14px;display:grid;gap:6px}
+.rxn code{font:600 15px/1.45 ui-monospace,"SF Mono",Menlo,monospace;color:var(--ink)}.rxn small{color:var(--mut);font-size:13px}
+ol.refs{padding-left:1.4em;font-size:15px;max-width:none}ol.refs li{margin-bottom:12px;padding-left:4px}ol.refs li:target{background:var(--acs);border-radius:8px}
+.cmp td:first-child{color:var(--mut);font-weight:500}
+:root{--cn:light-dark(#0071e3,#2997ff);--cl:light-dark(#2b8a3e,#51cf66)}
+.pill.g{background:#2f8f46}.pill.r{background:#d8343b}
+.to-l i.n{background:var(--cn)}.to-s i.l{background:var(--cl);opacity:1}
+.chem{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:28px}
+.chem .card h3{display:flex;align-items:center;gap:10px}.chem .card h3 i{width:12px;height:12px;border-radius:3px;flex:none}
+.chem ul{margin:10px 0 0;padding-left:1.1em;color:var(--mut);font-size:16px}.chem li{margin-bottom:6px}
+.ladder{display:grid;gap:0;margin-top:14px;border-radius:14px;overflow:hidden;background:var(--ln)}
+.ladder div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:10px 14px;background:var(--bg);margin-bottom:1px;font-size:15px}
+.band:not(.alt) .ladder div{background:var(--sf)}
+.ladder b{font-variant-numeric:tabular-nums}.ladder span{color:var(--mut)}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<nav><div class="scroll"><a href="/battery/" style="color:var(--ink);font-weight:600;flex:none;margin-right:8px">‹ Battery</a><a href="#two">Two cathodes</a><a href="#energy">Energy density</a><a href="#life">Life and cost</a><a href="#cons">Drawbacks</a><a href="#fire">Thermal runaway</a><a href="#cold">LFP in the cold</a><a href="#model">Models and data</a><a href="#summary">Summary</a><a href="#terms">Terms and abbreviations</a><a href="#refs">References</a></div></nav>
+
+<header class="band" style="padding-bottom:24px"><div class="wrap hero-grid">
+  <div>
+    <div class="kick">Battery notes · Part 3</div>
+    <h1>NMC vs LFP: two cathodes, two sets of trade-offs</h1>
+    <p class="lead" style="margin-top:18px">Most EV (Electric Vehicle) batteries today use one of two cathode chemistries: NMC (Nickel Manganese Cobalt oxide) or LFP (Lithium Iron Phosphate). NMC stores more energy per kilogram. LFP lasts longer, costs less and is much harder to set on fire. For anyone modelling batteries or analysing their data, the bigger difference is less obvious: LFP's voltage barely moves across most of its charge, and that hides a lot of what the analyst wants to see.</p>
+  </div>
+  <div class="scene hero" id="s-hero"><canvas></canvas><div class="stamp">Simulated scene</div></div>
+</div></header>
+
+<section class="band alt" id="two"><div class="wrap">
+  <div class="kick">The basics</div>
+  <h2>Same anode, different cathode</h2>
+  <div class="cols" style="margin-top:22px">
+    <p>Both chemistries are lithium-ion cells, and in EVs both are almost always paired with a graphite anode. What differs is the cathode, the electrode that holds the lithium when the cell is empty. The cathode sets most of what we care about: the voltage, how much lithium each gram can hold, how stable the cell is when hot, and what it costs <a class="cite" data-r="manthiram"></a>.</p>
+    <p><b>NMC</b> is LiNi<sub>x</sub>Mn<sub>y</sub>Co<sub>z</sub>O₂, a <b>layered oxide</b>. Sheets of nickel, manganese and cobalt oxide are stacked like the pages of a book, and lithium slides in and out between the pages, in two dimensions. The name usually carries the ratio: NMC111, NMC622, NMC811. More nickel means more capacity, but also less thermal stability and a shorter life <a class="cite" data-r="noh"></a>.</p>
+    <p><b>LFP</b> is LiFePO₄, an <b>olivine</b>, first shown as a cathode by Goodenough's group in 1997 <a class="cite" data-r="padhi"></a>. Iron and phosphate form a rigid three-dimensional frame with narrow tunnels, and lithium moves along those tunnels in one dimension only. The oxygen is tied to phosphorus by strong covalent P–O bonds, and that single fact explains much of LFP's safety.</p>
+    <p>LFP also behaves differently as it charges. In NMC, lithium leaves the layers gradually, a <i>solid solution</i>, so the voltage rises steadily. In LFP, each particle switches between two distinct phases, lithium-rich LiFePO₄ and lithium-poor FePO₄, and as long as both phases coexist the voltage stays almost constant <a class="cite" data-r="srinivasan"></a>. That is the flat curve this post keeps coming back to.</p>
+  </div>
+  <h3 style="margin-top:40px">At a glance: typical commercial EV cells</h3>
+  <div class="to">
+    <div class="to-h"><span>NMC</span><span style="text-align:center">Property</span><span>LFP</span></div>
+    <div class="to-r"><div class="to-l"><i class="n" style="width:100%"></i><span class="to-v">3.6–3.7 V</span></div><div class="to-n"><b>Nominal voltage</b><small>per cell</small></div><div class="to-s"><i class="l" style="width:87%"></i><span class="to-v">3.2–3.3 V</span></div></div>
+    <div class="to-r"><div class="to-l"><i class="n" style="width:100%"></i><span class="to-v">≈ 160–200 mAh/g</span></div><div class="to-n"><b>Cathode capacity</b><small>practical, per gram</small></div><div class="to-s"><i class="l" style="width:80%"></i><span class="to-v">≈ 150–160 mAh/g</span></div></div>
+    <div class="to-r"><div class="to-l"><i class="n" style="width:100%"></i><span class="to-v">≈ 230–300 Wh/kg</span></div><div class="to-n"><b>Cell specific energy</b><small>energy per kg</small></div><div class="to-s"><i class="l" style="width:66%"></i><span class="to-v">≈ 160–200 Wh/kg</span></div></div>
+    <div class="to-r"><div class="to-l"><i class="n" style="width:35%"></i><span class="to-v">≈ 1,000–2,500</span></div><div class="to-n"><b>Cycle life</b><small>to 80 % capacity</small></div><div class="to-s"><i class="l" style="width:100%"></i><span class="to-v">≈ 3,000–6,000+</span></div></div>
+    <div class="to-r"><div class="to-l"><i class="n" style="width:100%"></i><span class="to-v">≈ 700–1,000 °C</span></div><div class="to-n"><b>Peak temperature</b><small>in thermal runaway</small></div><div class="to-s"><i class="l" style="width:45%"></i><span class="to-v">≈ 400 °C</span></div></div>
+    <div class="to-r"><div class="to-l"><i class="n" style="width:100%"></i><span class="to-v">≈ 7–10 mV per % SOC</span></div><div class="to-n"><b>OCV slope</b><small>mid SOC</small></div><div class="to-s"><i class="l" style="width:8%"></i><span class="to-v">&lt; 1 mV per % SOC</span></div></div>
+  </div>
+  <p class="note" style="font-size:13px;color:var(--mut);margin-top:12px">Typical ranges for commercial cells, rounded; individual products vary widely. Cycle life depends as much on temperature, depth of discharge and C-rate as on chemistry <a class="cite" data-r="preger"></a>. Peak temperatures from abuse tests <a class="cite" data-r="golubkov"></a><a class="cite" data-r="feng"></a>. OCV slope from the simple cell models used in the charts below.</p>
+</div></section>
+
+<section class="band" id="energy"><div class="wrap">
+  <div class="kick">Difference 1</div>
+  <h2>Why NMC goes further on the same battery</h2>
+  <p class="lead" style="margin-top:14px">The energy a cell stores is its voltage times the charge it holds. NMC wins on both, so each kilogram of NMC cells carries roughly one and a half times the energy of a kilogram of LFP cells.</p>
+  <div class="type">
+    <div class="scene" id="s-range"><canvas></canvas><div class="stamp">Same 300 kg of cells</div></div>
+    <div><h3>Same weight of cells, different range</h3>
+    <p>Two cars carry exactly the same 300 kg of cells. At about 260 Wh/kg the NMC cells hold about 78 kWh; at about 170 Wh/kg the LFP cells hold about 51 kWh. At 150 Wh per km, that is roughly 520 km against 340 km.</p>
+    <p>Two things add up. The NMC cell runs about 0.4 V higher, because nickel and cobalt sit at a higher potential than iron. And a gram of Ni-rich NMC stores more lithium than a gram of LFP. NMC is also denser, so the gap per litre is even larger than the gap per kilogram.</p>
+    <p class="note">Simulated scene; pack housing, cooling and electronics are left out. Numbers rounded.</p></div>
+  </div>
+  <div class="type flip" style="margin-top:44px">
+    <div><h3>Same energy, different weight</h3>
+    <p>Turn it around: to carry the same 60 kWh, you need about 230 kg of NMC cells or about 350 kg of LFP cells. That is why NMC has long been the choice for long-range and performance cars, and LFP for standard-range cars, buses and stationary storage, where weight and volume matter less than cost and life.</p>
+    <p>The gap has narrowed at pack level. Because LFP cells are so much less likely to spread a fire, designers can pack them with less protection between cells, in cell-to-pack designs with large prismatic or blade-shaped cells. That wins back part of the volume, though not the chemistry's lower energy per kilogram.</p></div>
+    <div class="scene" id="s-scale"><canvas></canvas><div class="stamp">Same 60 kWh</div></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="life"><div class="wrap">
+  <div class="kick">Difference 2</div>
+  <h2>Where LFP wins: life, cost and a full charge</h2>
+  <div class="grid4">
+    <div class="card"><div class="big">Life</div><h3 style="margin-top:12px">A frame that barely flexes</h3><p>The olivine frame changes volume only a little as lithium comes and goes, and it does not release oxygen or dissolve much metal. LFP cells typically survive several thousand full cycles. Layered NMC particles expand and shrink unevenly and crack over time, the LAM (Loss of Active Material) mechanism from <a href="/cell-balancing/#m-tm">Part 2</a>.</p></div>
+    <div class="card"><div class="big">Cost</div><h3 style="margin-top:12px">Iron instead of nickel and cobalt</h3><p>Iron and phosphate are cheap and abundant. Nickel and cobalt are expensive, their prices swing, and cobalt mining carries well-known supply and ethics concerns. That cost gap is why LFP's share of the EV market has grown so quickly <a class="cite" data-r="manthiram"></a>.</p></div>
+    <div class="card"><div class="big">100 %</div><h3 style="margin-top:12px">Happy to sit full</h3><p>NMC degrades faster when kept at high SOC (State Of Charge), so owners are told to charge to about 80–90 % for daily use. LFP is far more tolerant. Tesla even recommends keeping LFP cars at 100 % and fully charging at least once a week <a class="cite" data-r="tesla"></a>; part of the reason is in the data section below.</p></div>
+    <div class="card"><div class="big">Safety</div><h3 style="margin-top:12px">Hard to set on fire</h3><p>LFP needs more heat to go into thermal runaway, releases less heat when it does, and rarely spreads to its neighbours. It is not fireproof, as the next section explains.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="cons"><div class="wrap">
+  <div class="kick">The downsides</div>
+  <h2>What each chemistry gives up</h2>
+  <div class="chem">
+    <div class="card"><h3><i style="background:var(--cn)"></i>NMC</h3><ul>
+      <li><b>Thermal runaway is violent.</b> A hot, charged layered oxide releases oxygen, which feeds the fire from inside the cell <a class="cite" data-r="feng"></a>. Animated below.</li>
+      <li><b>Fire can spread.</b> One cell in runaway can heat its neighbours past their own trigger point.</li>
+      <li><b>Cost and supply.</b> Nickel and cobalt are expensive and concentrated in a few countries.</li>
+      <li><b>Shorter life,</b> especially at high voltage, high SOC and high temperature: particle cracking, metal dissolution and surface reconstruction <a class="cite" data-r="noh"></a>.</li>
+      <li><b>More nickel, more of all of the above.</b> Ni-rich grades trade stability for capacity.</li></ul></div>
+    <div class="card"><h3><i style="background:var(--cl)"></i>LFP</h3><ul>
+      <li><b>Lower energy density,</b> per kilogram and per litre. Heavier or shorter-range cars.</li>
+      <li><b>Weak in the cold.</b> Lithium moves slowly along 1D tunnels, and LiFePO₄ conducts electrons poorly. Animated below.</li>
+      <li><b>Flat voltage curve.</b> Great for a steady output, bad for knowing where you are. SOC, capacity and degradation are all hard to read from voltage. See <a href="#model">Models and data</a>.</li>
+      <li><b>Strong hysteresis.</b> The resting voltage depends on whether the cell was last charged or discharged <a class="cite" data-r="roscher"></a>.</li>
+      <li><b>Not fireproof.</b> In runaway, LFP cells vent flammable gas rich in hydrogen; in a closed room or container that gas can explode <a class="cite" data-r="baird"></a>.</li></ul></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="fire"><div class="wrap">
+  <div class="kick">NMC's weak point</div>
+  <h2>Thermal runaway: why NMC burns harder</h2>
+  <p class="lead" style="margin-top:14px">Thermal runaway is a chain of heat-releasing reactions that, once started, heats the cell faster than it can cool. Both chemistries share the first steps. They part ways when the cathode gets hot enough to break down.</p>
+  <div class="type">
+    <div class="scene" id="s-fire"><canvas></canvas><div class="stamp">Simulated abuse test</div></div>
+    <div><h3>One overheated cell, two modules</h3>
+    <p>In each module the first cell is heated from outside. Both reach the point where self-heating takes over. The NMC cell then releases oxygen from its cathode, its electrolyte burns from the inside, and it reaches several hundred degrees within seconds. That heat pushes the next cell over its trigger point, and the next: <b>propagation</b>.</p>
+    <p>The LFP cell also vents and gets very hot, but more slowly, and peaks far lower. Its neighbours warm up without crossing the line. Abuse tests on commercial cells show the same pattern: LFP cells reached much lower peak temperatures and vented far less violently than cells with metal-oxide cathodes <a class="cite" data-r="golubkov"></a>.</p>
+    <p class="note">Temperatures in the scene are illustrative, chosen to match the ranges reported in abuse tests <a class="cite" data-r="golubkov"></a><a class="cite" data-r="feng"></a>.</p></div>
+  </div>
+  <div class="type" style="margin-top:44px">
+    <div><h3>The chain, step by step</h3>
+      <div class="ladder">
+        <div><b>≈ 90–120 °C</b><span>The SEI (Solid Electrolyte Interphase) on the anode starts to decompose; the exposed lithiated graphite reacts with the electrolyte and releases heat.</span></div>
+        <div><b>≈ 130–170 °C</b><span>The polymer separator shrinks and melts. Anode and cathode touch: an internal short circuit dumps the stored energy as heat.</span></div>
+        <div><b>NMC: ≈ 150–250 °C</b><span>The charged, delithiated layered oxide becomes unstable and turns into a rock-salt phase, <b>releasing oxygen</b>. Higher-nickel grades release it earlier.</span></div>
+        <div><b>Then</b><span>Oxygen plus hot, flammable electrolyte: combustion inside the cell. Temperature spikes, the cell vents gas and flame.</span></div>
+      </div>
+      <p class="note">Temperature ranges are approximate and depend on cell design and SOC; see the review by Feng et al. <a class="cite" data-r="feng"></a>.</p>
+    </div>
+    <div><h3>Why LFP does not feed its own fire</h3>
+      <div class="rxn"><code>NMC: Li₁₋ₓMO₂ (layered) → MO (rock-salt) + O₂↑ + heat</code><small>M = Ni, Mn, Co. Schematic; the real pathway goes through spinel and rock-salt phases.</small></div>
+      <div class="rxn"><code>LFP: FePO₄ … P–O bonds hold the oxygen</code><small>The phosphate group keeps its oxygen until far higher temperatures, so there is no internal oxygen supply.</small></div>
+      <p>Without its own oxygen, a failing LFP cell releases less heat and the fire has to find oxygen outside. That is why LFP packs can use fewer barriers between cells. It is also why the main LFP hazard is different: the vented gas, which is rich in hydrogen and carbon monoxide, can accumulate and ignite later, especially in enclosed stationary-storage containers <a class="cite" data-r="baird"></a>.</p>
+      <ul class="vars"><li><i class="tag te">!</i><span>Safer is not safe: both need thermal management and gas venting</span></li></ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="cold"><div class="wrap">
+  <div class="kick">LFP's weak point</div>
+  <h2>LFP in the cold: one-lane tunnels</h2>
+  <div class="type">
+    <div><p class="lead">In LFP, lithium can only move along one-dimensional tunnels. A single defect in a tunnel, such as an iron atom sitting on a lithium site, blocks that lane completely <a class="cite" data-r="malik"></a>.</p>
+    <p>That is why LFP particles are made very small and coated in carbon: short tunnels and a good electron path. It works well at room temperature. In the cold, everything slows down at once: diffusion in the tunnels, the reaction at the surface, and ion transport in the electrolyte. LFP cells typically lose more power and usable capacity in the cold than NMC cells, and charging them cold risks lithium plating on the anode (see <a href="/cell-balancing/#m-plating">Part 2</a>).</p>
+    <p>For the analyst, cold also makes LFP's flat curve worse: resistance rises, so the voltage under load is dominated by overpotential rather than by SOC.</p>
+    <p class="note">The scene switches between 25 °C and −20 °C. Ion speeds are illustrative.</p></div>
+    <div class="scene" id="s-cold"><canvas></canvas><div class="stamp">Inside LFP · simulated</div></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="model"><div class="wrap">
+  <div class="kick">For the modeller and the analyst</div>
+  <h2>Why LFP is hard to read</h2>
+  <p class="lead" style="margin-top:14px">Most battery analytics lean on one relation: at rest, the voltage tells you the SOC. That is the OCV (Open-Circuit Voltage) curve. For NMC it is a good ruler. For LFP it is a ruler with almost no markings in the middle.</p>
+  <div class="type">
+    <div><h3>OCV curves: the plateau</h3><div class="cfig tall" id="c-ocv"><svg role="img" aria-label="Open-circuit voltage against SOC for NMC and LFP cells; LFP is almost flat between about 10 and 93 percent SOC"></svg><div class="tip"></div></div><div class="legend" id="l-ocv"></div>
+    <p class="note" id="n-ocv"></p></div>
+    <div><h3>What the BMS sees</h3><div class="scene" id="s-gauge"><canvas></canvas><div class="stamp">Simulated · ±5 mV sensor</div></div>
+    <p class="note" style="margin-top:10px">Both cells are discharged at the same pace. The BMS (Battery Management System) reads the resting voltage with a ±5 mV error and looks the SOC up on the OCV curve. For NMC the answer is tight. For LFP the same error spreads across tens of percent.</p></div>
+  </div>
+
+  <div class="type" style="margin-top:44px">
+    <div><h3>How far a small voltage error throws off SOC</h3>
+    <div class="seg" id="seg-err" role="group" aria-label="Voltage measurement error"><button data-e="2" aria-pressed="false">±2 mV</button><button data-e="5" aria-pressed="true">±5 mV</button><button data-e="10" aria-pressed="false">±10 mV</button></div>
+    <div class="cfig" id="c-err"><svg role="img" aria-label="SOC uncertainty caused by a voltage error, against SOC, for NMC and LFP"></svg><div class="tip"></div></div><div class="legend" id="l-err"></div>
+    <p class="note" id="n-err"></p></div>
+    <div><h3>Same capacity fade, different signal</h3>
+    <div class="cfig" id="c-fade"><svg role="img" aria-label="Voltage difference between a cell that has lost 10 percent capacity and a fresh cell, against charge discharged"></svg><div class="tip"></div></div><div class="legend" id="l-fade"></div>
+    <p class="note" id="n-fade"></p></div>
+  </div>
+
+  <h3 style="margin-top:48px">Where it hurts, task by task</h3>
+  <div class="grid4">
+    <div class="card"><div class="big">1</div><h3 style="margin-top:12px">SOC estimation</h3><p>With voltage useless in the plateau, the BMS falls back on Coulomb counting, integrating current over time. Any current-sensor offset accumulates, and the estimate can only be corrected when the cell reaches a steep end of the curve <a class="cite" data-r="zheng"></a>. Hence the advice to charge LFP cars to 100 % regularly: it gives the BMS a reference point <a class="cite" data-r="tesla"></a>.</p></div>
+    <div class="card"><div class="big">2</div><h3 style="margin-top:12px">Hysteresis and slow relaxation</h3><p>LFP's resting voltage after a discharge sits below that after a charge, by up to about 40 mV in one study, comparable to the whole plateau, and it can take hours to settle <a class="cite" data-r="roscher"></a>. Its origin is thermodynamic, in how the many particles switch phase one after another <a class="cite" data-r="dreyer"></a>. A single OCV curve is not enough; the model has to remember the path.</p></div>
+    <div class="card"><div class="big">3</div><h3 style="margin-top:12px">Capacity from field data</h3><p>A common trick estimates capacity as charge throughput divided by the change in SOC between two rests: <i>Q = ∫I dt / ΔSOC</i>. On LFP, both SOC values come from the plateau, so ΔSOC is uncertain by tens of percent and the capacity estimate is mostly noise. Usable segments must cross the steep ends.</p></div>
+    <div class="card"><div class="big">4</div><h3 style="margin-top:12px">Degradation diagnosis</h3><p>As the chart above shows, 10 % of lost capacity barely moves the plateau voltage. Health features built on voltage windows, such as the time to charge from 3.8 to 4.1 V on NMC, have no direct LFP equivalent. ICA (Incremental Capacity Analysis) helps: the plateau turns into sharp dQ/dV peaks whose shrinking and shifting reveal how the cell is ageing <a class="cite" data-r="dubarry"></a>, but it needs slow, clean, complete charges.</p></div>
+    <div class="card"><div class="big">5</div><h3 style="margin-top:12px">Cell outliers</h3><p>The cell-to-cell comparison from <a href="/cell-balancing/#data">Part 2</a> loses its power. A cell 5 % behind its neighbours shows up as a few millivolts in the plateau, close to the sensor error. Balancing and outlier detection on LFP work best near full charge.</p></div>
+    <div class="card"><div class="big">6</div><h3 style="margin-top:12px">Physics models</h3><p>Standard P2D (Pseudo-two-Dimensional) and SPM (Single Particle Model) models describe lithium in the cathode as a solid solution that diffuses smoothly <a class="cite" data-r="dfn"></a>. LFP is two-phase. Models need shrinking-core or many-particle descriptions <a class="cite" data-r="srinivasan"></a><a class="cite" data-r="dreyer"></a>, and parameters fitted from voltage data are poorly identifiable when the voltage hardly changes.</p></div>
+  </div>
+  <div class="callout"><h3>NMC is not free of problems either</h3><p>Its sloped curve makes SOC easy, but NMC brings its own: degradation that depends strongly on SOC, voltage and temperature, a capacity knee after which fade accelerates, and electrode slippage that slowly distorts the OCV-SOC mapping as the cell ages. The difference is that NMC's problems are visible in voltage; LFP's mostly are not.</p></div>
+  <h3 style="margin-top:48px">What analysts do about it</h3>
+  <ol class="q">
+    <li><b>Anchor at the ends.</b> Use full charges, and the steep regions near 0 % and 100 % SOC, as reference points for SOC, capacity and cell comparison.</li>
+    <li><b>Model hysteresis and rest time.</b> Track the last current direction, and only trust a rest voltage after a long relaxation.</li>
+    <li><b>Prefer charging data over driving data.</b> Charging is slow, steady and repeated; it gives clean segments for ICA and DVA (Differential Voltage Analysis).</li>
+    <li><b>Lean on current and temperature, not just voltage.</b> Combine Coulomb counting, temperature and model-based observers such as Kalman filters, and quantify the uncertainty rather than reporting a single SOC.</li>
+    <li><b>Do not transfer NMC features blindly.</b> A health indicator that works on NMC fleet data may carry no signal at all on LFP.</li>
+  </ol>
+</div></section>
+
+<section class="band" id="summary"><div class="wrap">
+  <h2>Summary: NMC vs LFP</h2>
+  <table class="stack cmp"><thead><tr><th></th><th>NMC</th><th>LFP</th></tr></thead><tbody>
+    <tr><td>Cathode</td><td>LiNi<sub>x</sub>Mn<sub>y</sub>Co<sub>z</sub>O₂, layered oxide</td><td>LiFePO₄, olivine</td></tr>
+    <tr><td>Lithium path</td><td>2D sheets, solid solution</td><td>1D tunnels, two-phase</td></tr>
+    <tr><td>Energy density</td><td>High</td><td>Lower; partly recovered by cell-to-pack design</td></tr>
+    <tr><td>Cycle life</td><td>Moderate; worse at high SOC, voltage and heat</td><td>Long</td></tr>
+    <tr><td>Cost</td><td>Higher (nickel, cobalt)</td><td>Lower (iron, phosphate)</td></tr>
+    <tr><td>Thermal runaway</td><td>Earlier, hotter, releases oxygen, can propagate</td><td>Later, cooler, rarely propagates; flammable vent gas</td></tr>
+    <tr><td>Cold weather</td><td>Better</td><td>Weaker power and charging</td></tr>
+    <tr><td>OCV curve</td><td>Sloped: voltage tells SOC</td><td>Flat plateau with hysteresis</td></tr>
+    <tr><td>Analytics</td><td>SOC easy; watch for knee and slippage</td><td>SOC, capacity and outliers readable mainly near the ends</td></tr>
+    <tr><td>Typical uses</td><td>Long-range and performance EVs</td><td>Standard-range EVs, buses, stationary storage</td></tr>
+  </tbody></table>
+</div></section>
+
+<section class="band alt" id="terms"><div class="wrap">
+  <h2>Terms and abbreviations</h2>
+  <div class="grid4">
+    <div class="card"><h3>Layered oxide</h3><p>A cathode in which metal-oxide sheets are stacked with lithium between them. NMC, NCA and LCO are layered oxides.</p></div>
+    <div class="card"><h3>Olivine</h3><p>The crystal structure of LiFePO₄, named after the mineral. A rigid frame with one-dimensional lithium tunnels.</p></div>
+    <div class="card"><h3>Two-phase reaction</h3><p>Charging converts each particle from one distinct phase to another (LiFePO₄ to FePO₄) instead of gradually changing its lithium content. It gives a flat voltage.</p></div>
+    <div class="card"><h3>Thermal runaway</h3><p>Self-sustaining heating: the cell's reactions release heat faster than it can be removed, raising the temperature, which speeds up the reactions.</p></div>
+    <div class="card"><h3>Propagation</h3><p>Thermal runaway spreading from one cell to its neighbours.</p></div>
+    <div class="card"><h3>Hysteresis</h3><p>The resting voltage at a given SOC depends on whether the cell got there by charging or by discharging.</p></div>
+    <div class="card"><h3>Coulomb counting</h3><p>Estimating SOC by integrating the measured current over time from a known starting point.</p></div>
+    <div class="card"><h3>Specific energy and energy density</h3><p>Energy per kilogram (Wh/kg) and energy per litre (Wh/L).</p></div>
+  </div>
+  <h3 style="margin-top:48px">Abbreviations</h3>
+  <p style="color:var(--mut);margin-top:6px">Hover over an underlined abbreviation anywhere in the post to see what it stands for.</p>
+  <table class="abbr-t"><thead><tr><th>Abbreviation</th><th>Stands for</th></tr></thead><tbody id="abrows"></tbody></table>
+</div></section>
+
+<section class="band" id="refs"><div class="wrap">
+  <h2>References</h2>
+  <ol class="refs" id="reflist"></ol>
+  <footer style="margin-top:48px">Scenes, charts and numbers on this page are illustrative and simulated from simple cell models, chosen to show typical behaviour rather than any specific vehicle, cell or dataset. Typical ranges are rounded; numbers quoted from papers are cited.</footer>
+</div></section>
+
+<script>
+{
+/* ---------- references ---------- */
+const REFS={
+manthiram:['Manthiram A.','A reflection on lithium-ion battery cathode chemistry.','Nature Communications 11 (2020) 1550.','10.1038/s41467-020-15355-0'],
+noh:['Noh H-J, Youn S, Yoon CS, Sun Y-K.','Comparison of the structural and electrochemical properties of layered Li[NixCoyMnz]O2 (x = 1/3, 0.5, 0.6, 0.7, 0.8 and 0.85) cathode material for lithium-ion batteries.','Journal of Power Sources 233 (2013) 121–130.','10.1016/j.jpowsour.2013.01.063'],
+padhi:['Padhi AK, Nanjundaswamy KS, Goodenough JB.','Phospho-olivines as positive-electrode materials for rechargeable lithium batteries.','Journal of The Electrochemical Society 144 (1997) 1188–1194.','10.1149/1.1837571'],
+srinivasan:['Srinivasan V, Newman J.','Discharge model for the lithium iron-phosphate electrode.','Journal of The Electrochemical Society 151 (2004) A1517–A1529.','10.1149/1.1785012'],
+preger:['Preger Y, Barkholtz HM, Fresquez A, Campbell DL, Juba BW, Romàn-Kustas J, Ferreira SR, Chalamala B.','Degradation of commercial lithium-ion cells as a function of chemistry and cycling conditions.','Journal of The Electrochemical Society 167 (2020) 120532.','10.1149/1945-7111/abae37'],
+golubkov:['Golubkov AW, Fuchs D, Wagner J, Wiltsche H, Stangl C, Fauler G, Voitic G, Thaler A, Hacker V.','Thermal-runaway experiments on consumer Li-ion batteries with metal-oxide and olivin-type cathodes.','RSC Advances 4 (2014) 3633–3642.','10.1039/C3RA45748F'],
+feng:['Feng X, Ouyang M, Liu X, Lu L, Xia Y, He X.','Thermal runaway mechanism of lithium ion battery for electric vehicles: A review.','Energy Storage Materials 10 (2018) 246–267.','10.1016/j.ensm.2017.05.013'],
+tesla:['Mihalascu D. (InsideEVs, 28 December 2021)','Tesla recommends charging Model 3 RWD\'s LFP battery to 100 %, quoting the Tesla owner\'s manual.','Web article.','https://insideevs.com/news/557527/tesla-model3-lfp-charging-recommendations/'],
+roscher:['Roscher MA, Bohlen O, Vetter J.','OCV hysteresis in Li-ion batteries including two-phase transition materials.','International Journal of Electrochemistry 2011 (2011) 984320.','10.4061/2011/984320'],
+baird:['Baird AR, Archibald EJ, Marr KC, Ezekoye OA.','Explosion hazards from lithium-ion battery vent gas.','Journal of Power Sources 446 (2020) 227257.','10.1016/j.jpowsour.2019.227257'],
+malik:['Malik R, Burch D, Bazant M, Ceder G.','Particle size dependence of the ionic diffusivity.','Nano Letters 10 (2010) 4123–4127.','10.1021/nl1023595'],
+zheng:['Zheng Y, Ouyang M, Han X, Lu L, Li J.','Investigating the error sources of the online state of charge estimation methods for lithium-ion batteries in electric vehicles.','Journal of Power Sources 377 (2018) 161–188.','10.1016/j.jpowsour.2017.11.094'],
+dreyer:['Dreyer W, Jamnik J, Guhlke C, Huth R, Moškon J, Gaberšček M.','The thermodynamic origin of hysteresis in insertion batteries.','Nature Materials 9 (2010) 448–453.','10.1038/nmat2730'],
+dubarry:['Dubarry M, Liaw BY.','Identify capacity fading mechanism in a commercial LiFePO4 cell.','Journal of Power Sources 194 (2009) 541–549.','10.1016/j.jpowsour.2009.05.036'],
+dfn:['Doyle M, Fuller TF, Newman J.','Modeling of galvanostatic charge and discharge of the lithium/polymer/insertion cell.','Journal of The Electrochemical Society 140 (1993) 1526–1533.','10.1149/1.2221597']};
+
+/* number citations by first appearance */
+{const order=[];document.querySelectorAll('a.cite').forEach(a=>{const k=a.dataset.r;if(!order.includes(k))order.push(k)});
+ document.querySelectorAll('a.cite').forEach(a=>{const n=order.indexOf(a.dataset.r)+1,R=REFS[a.dataset.r];a.textContent='['+n+']';a.href='#ref-'+a.dataset.r;a.title=R[0].split(',')[0].replace(/\.$/,'')+(R[0].includes(',')?' et al., ':', ')+R[1]});
+ document.getElementById('reflist').innerHTML=order.map(k=>{const R=REFS[k],u=R[3].startsWith('http');return`<li id="ref-${k}">${R[0]} ${R[1]} <i>${R[2]}</i> <a href="${u?R[3]:'https://doi.org/'+R[3]}" target="_blank" rel="noopener">${u?'Link':'doi:'+R[3]}</a></li>`}).join('')}
+
+/* ---------- cell models (vs graphite) ---------- */
+const ocvN=s=>3.45+.75*Math.pow(Math.max(s,0),1.3)-.45*Math.exp(-25*s);
+const ocvL=s=>3.255+.05*s+.022/(1+Math.exp(-(s-.62)/.02))-.75*Math.exp(-s/.025)+.3*Math.exp((s-1)/.018);
+const inv=(f,v)=>{let a=0,b=1;if(v<=f(0))return 0;if(v>=f(1))return 1;for(let i=0;i<40;i++){const m=(a+b)/2;if(f(m)<v)a=m;else b=m}return(a+b)/2};
+const band=(f,s,e)=>{const v=f(s);return[inv(f,v-e),inv(f,v+e)]};
+const CN='var(--cn)',CL='var(--cl)';
+
+/* ---------- chart engine ---------- */
+const small=()=>innerWidth<520;
+const PH={d:['Discharging','Dis.','D'],c:['Charging','Chg.','C'],r:['Rest','Rest','R'],b:['Rest + balancing','Rest','R']};
+function lchart(id,o){const el=document.getElementById(id),s=el.querySelector('svg'),tip=el.querySelector('.tip');let X,Y,m;
+ const lg=document.getElementById(o.legend);if(lg)lg.innerHTML=o.series.filter(q=>!q.noLegend).map(q=>`<span><i class="sw" style="background:${q.c}${q.dash?';background:repeating-linear-gradient(90deg,'+q.c+' 0 5px,transparent 5px 8px)':''}"></i>${q.n}</span>`).join('');
+ const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;m={l:small()?40:50,r:o.endLab&&!small()?78:12,t:30,b:34};
+  X=v=>m.l+(v-o.x[0])/(o.x[1]-o.x[0])*(W-m.l-m.r);Y=v=>m.t+(1-(v-o.y[0])/(o.y[1]-o.y[0]))*(H-m.t-m.b);
+  let h=`<defs><clipPath id="cp-${id}"><rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}"/></clipPath></defs>`;
+  const xt=small()?o.xt.filter((_,i)=>i%2===0):o.xt;
+  if(o.ph)o.ph.forEach(([a,b,k,lb])=>{const x1=X(a),x2=X(Math.min(b,o.x[1])),w=x2-x1,L=lb?[lb,...PH[k]]:PH[k];const lab=L.find(q=>q.length*6.3+4<w)||'';
+   if(k==='c'||k==='d')h+=`<rect x="${x1}" y="${m.t}" width="${w}" height="${H-m.t-m.b}" fill="${k==='c'?'var(--ac)':'var(--ink)'}" opacity="${k==='c'?.09:.045}"/>`;
+   h+=`<line x1="${x1}" x2="${x1}" y1="${m.t-14}" y2="${H-m.b}" stroke="var(--ln)"/><text x="${(x1+x2)/2}" y="${m.t-8}" text-anchor="middle" style="font-weight:600;fill:${k==='c'?'var(--ac)':k==='d'?'var(--ink)':'var(--mut)'}">${lab}</text>`});
+  o.yt.forEach((v,i)=>{h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end">${v}${i===o.yt.length-1&&o.yu?' '+o.yu:''}</text>`});
+  if(o.zero)h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mut)" opacity=".6"/>`;
+  xt.forEach(v=>{h+=`<text x="${X(v)}" y="${H-m.b+18}" text-anchor="middle">${v}</text>`});
+  h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--ln)"/><text x="${W-m.r}" y="${H-2}" text-anchor="end">${o.xl}</text>`;
+  if(o.hl)o.hl.forEach(([v,l])=>{h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ink)" stroke-dasharray="5 4" opacity=".45"/><text x="${o.hlL?m.l+6:W-m.r-6}" y="${Y(v)+(v<o.y[0]+(o.y[1]-o.y[0])*.2?-6:15)}" text-anchor="${o.hlL?'start':'end'}" style="fill:var(--mut)">${l}</text>`});
+  h+=`<g clip-path="url(#cp-${id})">`;
+  const ends=[];
+  o.series.forEach((q,si)=>{let d='',pen=false,last=null;const step=Math.max(1,Math.floor(o.xs.length/(W*1.5)));for(let i=0;i<o.xs.length;i+=step){const v=q.v[i];if(v==null){pen=false;continue}d+=(pen?'L':'M')+X(o.xs[i]).toFixed(1)+','+Y(v).toFixed(1);pen=true;last=i}
+   const fade=o.focus!=null&&o.focus>=0&&q.k!==undefined&&q.k!==o.focus;
+   h+=`<path d="${d}" fill="none" stroke="${q.c}" stroke-width="${q.w||2}" stroke-linejoin="round" ${q.dash?'stroke-dasharray="6 4"':''} opacity="${fade?.18:1}"/>`;
+   if(q.endDot&&last!=null)h+=`<circle cx="${X(o.xs[last])}" cy="${Y(q.v[last])}" r="5" fill="${q.c}" stroke="var(--bg)" stroke-width="2"/>`;
+   if(o.endLab&&!small()&&last!=null&&!q.noLegend)ends.push({y:Y(q.v[last]),n:q.short||q.n,fade})});
+  h+='</g>';
+  ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<14)ends[i].y=ends[i-1].y+14;
+  ends.forEach(e=>{h+=`<text x="${W-m.r+6}" y="${e.y+4}" style="fill:var(--ink);opacity:${e.fade?.35:1}">${e.n}</text>`});
+  if(o.ann)o.ann.forEach(([x,y,t,al])=>{const px=X(x),py=Y(y),r=al[0]==='r';h+=`<circle cx="${px}" cy="${py}" r="4.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><text x="${px+(r?-9:9)}" y="${py+(al.includes('b')?18:-8)}" text-anchor="${r?'end':'start'}" style="fill:var(--ink);font-weight:600">${small()&&t.length>22?t.split(':')[0]:t}</text>`});
+  h+=`<line class="cx" y1="${m.t}" y2="${H-m.b}" stroke="var(--mut)" stroke-dasharray="2 3" opacity="0"/>`;
+  s.innerHTML=h};
+ o.redraw=draw;new ResizeObserver(draw).observe(s);
+ const hide=()=>{tip.style.opacity=0;s.querySelector('.cx')?.setAttribute('opacity',0)};
+ s.addEventListener('pointerleave',hide);
+ s.addEventListener('pointermove',e=>{if(!X)return;const r=s.getBoundingClientRect(),px=e.clientX-r.left;const v=o.x[0]+(px-m.l)/(r.width-m.l-m.r)*(o.x[1]-o.x[0]);if(v<o.x[0]||v>o.x[1])return hide();
+  let lo=0,hi=o.xs.length-1;while(hi-lo>1){const md=(lo+hi)>>1;if(o.xs[md]<v)lo=md;else hi=md}const i=Math.abs(o.xs[lo]-v)<Math.abs(o.xs[hi]-v)?lo:hi;
+  const rows=o.series.filter(q=>q.v[i]!=null&&!q.noTip).map(q=>`<span class="tr"><i class="sw" style="background:${q.c}"></i>${q.short||q.n}<b>${o.fy(q.v[i])}</b></span>`).join('');
+  const cx=s.querySelector('.cx');cx.setAttribute('x1',X(o.xs[i]));cx.setAttribute('x2',X(o.xs[i]));cx.setAttribute('opacity',1);
+  tip.innerHTML=`<span class="th">${o.fx(o.xs[i])}</span>${rows}`;tip.style.left=Math.min(Math.max(X(o.xs[i]),90),r.width-90)+'px';tip.style.top=(m.t+20)+'px';tip.style.opacity=1});
+ return o}
+PH.d=['','',''];PH.r=['','',''];
+const fV=v=>v.toFixed(3)+' V';
+/* OCV chart */
+{const xs=[];for(let i=0;i<=400;i++)xs.push(i/4);
+ const pl0=10,pl1=93,dv=(ocvL(pl1/100)-ocvL(pl0/100))*1000,sN=(ocvN(.6)-ocvN(.4))*1000/20,sL=(ocvL(.5)-ocvL(.3))*1000/20;
+ document.getElementById('n-ocv').textContent=`Simple OCV models for an NMC-graphite and an LFP-graphite cell. Between ${pl0} % and ${pl1} % SOC, the LFP curve rises only about ${dv.toFixed(0)} mV in total, most of it in one small step near 60 %. Around mid SOC, NMC changes about ${sN.toFixed(1)} mV per % SOC; LFP about ${sL.toFixed(1)} mV per %.`;
+ lchart('c-ocv',{xs,x:[0,100],y:[2.4,4.3],xt:[0,20,40,60,80,100],yt:[2.5,3,3.5,4],yu:'V',xl:'SOC (%)',fx:v=>'SOC '+v.toFixed(0)+' %',fy:fV,legend:'l-ocv',endLab:true,
+  ph:[[0,pl0,'r','Steep'],[pl0,pl1,'d','LFP plateau'],[pl1,100,'r','']],
+  series:[{n:'NMC',c:CN,v:xs.map(x=>ocvN(x/100)),w:2.5},{n:'LFP',c:CL,v:xs.map(x=>ocvL(x/100)),w:2.5}],
+  ann:[[50,ocvL(.5),'LFP: almost flat','lb']]})}
+
+/* SOC error chart */
+const ERR=(()=>{const xs=[];for(let i=8;i<=392;i++)xs.push(i/4);
+ const calc=e=>[ocvN,ocvL].map(f=>xs.map(x=>{const[a,b]=band(f,x/100,e/1000);return(b-a)/2*100}));return{xs,calc}})();
+const errNote=e=>{const[n,l]=ERR.calc(e),i=ERR.xs.indexOf(50);document.getElementById('n-err').textContent=`Half-width of the SOC range consistent with a resting voltage that is off by up to ±${e} mV. At 50 % SOC: NMC ±${n[i].toFixed(1)} %, LFP ±${l[i].toFixed(0)} %. Hysteresis adds tens of millivolts more on LFP.`};
+const errO=lchart('c-err',{xs:ERR.xs,x:[0,100],y:[0,25],xt:[0,20,40,60,80,100],yt:[0,5,10,15,20,25],yu:'%',xl:'True SOC (%)',fx:v=>'SOC '+v.toFixed(0)+' %',fy:v=>'± '+v.toFixed(1)+' % SOC',legend:'l-err',
+ series:[{n:'NMC',c:CN,v:ERR.calc(5)[0],w:2.5},{n:'LFP',c:CL,v:ERR.calc(5)[1],w:2.5}]});
+errNote(5);
+document.querySelectorAll('#seg-err button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#seg-err button').forEach(x=>x.setAttribute('aria-pressed',x===b));const e=+b.dataset.e,[n,l]=ERR.calc(e);errO.series[0].v=n;errO.series[1].v=l;errO.redraw();errNote(e)}));
+
+/* Fade chart */
+{const xs=[];for(let i=0;i<=400;i++)xs.push(i/4);const Q=100,Qa=90;
+ const d=f=>xs.map(a=>a>Qa-.5?null:(f(1-a/Qa)-f(1-a/Q))*1000);const DN=d(ocvN),DL=d(ocvL),i50=xs.indexOf(50);
+ document.getElementById('n-fade').textContent=`Resting voltage of a cell that has lost 10 % of its capacity minus that of a fresh 100 Ah cell, both starting full, at the same charge removed. After 50 Ah the aged NMC cell reads ${Math.abs(DN[i50]).toFixed(0)} mV lower; the aged LFP cell only ${Math.abs(DL[i50]).toFixed(0)} mV. Simplified: the fade is applied as a uniform loss of capacity.`;
+ lchart('c-fade',{xs,x:[0,90],y:[-160,20],xt:[0,15,30,45,60,75,90],yt:[-150,-100,-50,0],yu:'mV',xl:'Charge removed from full (Ah)',fx:v=>v.toFixed(1)+' Ah',fy:v=>(v>0?'+':'')+v.toFixed(1)+' mV',legend:'l-fade',zero:true,
+  series:[{n:'NMC: aged minus fresh',short:'NMC',c:CN,v:DN,w:2.5},{n:'LFP: aged minus fresh',short:'LFP',c:CL,v:DL,w:2.5}],
+  ann:[[45,DL[xs.indexOf(45)],'LFP: hidden in the plateau','l']]})}
+
+/* abbreviations */
+const AB={"BMS":"Battery Management System","DVA":"Differential Voltage Analysis","EV":"Electric Vehicle","ICA":"Incremental Capacity Analysis","LAM":"Loss of Active Material","LCO":"Lithium Cobalt Oxide","LFP":"Lithium Iron Phosphate, LiFePO₄","NCA":"Nickel Cobalt Aluminium oxide","NMC":"Nickel Manganese Cobalt oxide","OCV":"Open-Circuit Voltage (resting voltage)","P2D":"Pseudo-two-Dimensional (Doyle-Fuller-Newman) model","SEI":"Solid Electrolyte Interphase","SOC":"State Of Charge","SPM":"Single Particle Model"};
+document.getElementById('abrows').innerHTML=Object.keys(AB).sort().map(k=>`<tr><td>${k}</td><td>${AB[k]}</td></tr>`).join('');
+{const keys=Object.keys(AB).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[/-]/g,m=>'\\'+m));const re=new RegExp('(?<![\\w-])('+keys.join('|')+')s?(?![\\w-])','g');
+ document.querySelectorAll('header p,#two,#energy,#life,#cons,#fire,#cold,#model,#summary').forEach(root=>{const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('svg,abbr,.pill,.stamp,script,h1,h2,.tag,.tip,a,.legend,.seg')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});const ns=[];while(w.nextNode())ns.push(w.currentNode);
+  ns.forEach(n=>{if(!re.test(n.data))return;re.lastIndex=0;const f=document.createDocumentFragment();let last=0;n.data.replace(re,(m,k,i)=>{f.append(n.data.slice(last,i));const a=document.createElement('abbr');a.title=AB[k];a.textContent=m;f.append(a);last=i+m.length});f.append(n.data.slice(last));n.replaceWith(f)})})}
+
+/* ---------- isometric pixel engine (shared with Parts 1 and 2) ---------- */
+/* ---------- isometric pixel engine (shared with Part 1) ---------- */
+const shade=(h,f)=>{const n=parseInt(h.slice(1),16);return`rgb(${Math.min(255,(n>>16)*f)|0},${Math.min(255,(n>>8&255)*f)|0},${Math.min(255,(n&255)*f)|0})`};
+const K={g1:'#5a7a4d',g2:'#537248',asph:'#2c2f36',conc:'#b4b8bf',white:'#eceef1',dark:'#2a2d34',glass:'#1b1e26',ac:'#4aa3ff',red:'#d8343b',blue:'#3b66d8',silver:'#c3c7cf',wood:'#6b4a35',leaf:'#3f6d42',leaf2:'#4b7d4b',amber:'#f2b33d',green:'#5fd46b'};
+function mk(id,W,H,xm,ym,hm){const host=document.getElementById(id),cv=host.querySelector('canvas');cv.width=W;cv.height=H;
+ const s=xm+ym,Z=Math.min(.92*W/(s*8),(H-12)/(s*4+hm*8)),ox=W/2+(ym-xm)*4*Z,oy=(H-(s*4+hm*8)*Z)/2+hm*8*Z;
+ const S={host,g:cv.getContext('2d'),W,H,q:[],L:[]};S.P=(x,y,z)=>[Math.round(ox+(x-y)*8*Z),Math.round(oy+(x+y)*4*Z-z*8*Z)];return S}
+function poly(S,p,c){const g=S.g;g.fillStyle=c;g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill()}
+function dbox(S,x,y,z,w,d,h,c){const P=S.P;
+ poly(S,[P(x,y+d,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x,y+d,z+h)],shade(c,.8));
+ poly(S,[P(x+w,y,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x+w,y,z+h)],shade(c,.62));
+ poly(S,[P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)],c);
+ const g=S.g,a=P(x,y+d,z+h),b=P(x+w,y+d,z+h),e=P(x+w,y,z+h);g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=1;g.beginPath();g.moveTo(a[0],a[1]+.5);g.lineTo(b[0],b[1]+.5);g.lineTo(e[0],e[1]+.5);g.stroke()}
+function box(S,x,y,z,w,d,h,c,k){S.q.push({k:k??(x+w/2+y+d/2+z*.02),f:()=>dbox(S,x,y,z,w,d,h,c)})}
+function add(S,k,f){S.q.push({k,f})}
+function flush(S){S.q.sort((a,b)=>a.k-b.k).forEach(o=>o.f());S.q=[]}
+function flat(S,x,y,w,d,c,z=0){const P=S.P;poly(S,[P(x,y,z),P(x+w,y,z),P(x+w,y+d,z),P(x,y+d,z)],c)}
+function island(S,x0,y0,x1,y1,c1=K.g1,c2=K.g2,side='#3d5636'){dbox(S,x0,y0,-.7,x1-x0,y1-y0,.7,side);for(let i=x0;i<x1;i++)for(let j=y0;j<y1;j++)flat(S,i,j,1,1,(i+j)%2?c1:c2)}
+function roadX(S,x0,x1,y,w=2.2){flat(S,x0,y,x1-x0,w,K.asph);for(let x=x0+.4;x<x1-.5;x+=1.6)flat(S,x,y+w/2-.06,.8,.12,'#e2b64a')}
+function roadY(S,y0,y1,x,w=2.2){flat(S,x,y0,w,y1-y0,K.asph);for(let y=y0+.4;y<y1-.5;y+=1.6)flat(S,x+w/2-.06,y,.12,.8,'#e2b64a')}
+function tree(S,x,y,s=1){const k=x+y+1.2;box(S,x+.4*s,y+.4*s,0,.3*s,.3*s,1*s,K.wood,k);box(S,x,y,1*s,1.1*s,1.1*s,1.1*s,K.leaf,k+.001);box(S,x+.25*s,y+.25*s,2.1*s,.6*s,.6*s,.5*s,K.leaf2,k+.002)}
+function car(S,x,y,dir,c,z=0,s=1){const L=2.2*s,B=1*s,k=dir==='x'?x+L/2+y+B/2:x+B/2+y+L/2;add(S,k-.01,()=>flat(S,x-.1,y+.1,dir==='x'?L+.2:B+.2,dir==='x'?B+.2:L+.2,'rgba(0,0,0,.28)',z));
+ if(dir==='x'){box(S,x,y,z+.15,L,B,.45*s,c,k);box(S,x+.25*L,y+.1*s,z+.15+.45*s,.5*L,.8*s,.32*s,K.glass,k+.001)}else{box(S,x,y,z+.15,B,L,.45*s,c,k);box(S,x+.1*s,y+.25*L,z+.15+.45*s,.8*s,.5*L,.32*s,K.glass,k+.001)}}
+function pkt(S,x,y,z,c=K.ac){add(S,99,()=>{const [px,py]=S.P(x,y,z);const g=S.g;g.fillStyle=c==K.ac?'rgba(74,163,255,.28)':'rgba(255,255,255,.15)';g.fillRect(px-4,py-4,8,8);g.fillStyle=c;g.fillRect(px-2,py-2,4,4);g.fillStyle='#fff';g.fillRect(px-1,py-2,2,1)})}
+const lerp=(pts,u)=>{u=Math.max(0,Math.min(.9999,u));const n=pts.length-1,i=Math.floor(u*n),f=u*n-i,a=pts[i],b=pts[i+1];return a.map((v,j)=>v+(b[j]-v)*f)};
+function wire(S,pts,c='#111',k=98){add(S,k,()=>{const g=S.g;g.strokeStyle=c;g.lineWidth=1;g.beginPath();pts.forEach((p,i)=>{const q=S.P(...p);i?g.lineTo(q[0]+.5,q[1]+.5):g.moveTo(q[0]+.5,q[1]+.5)});g.stroke()})}
+function cloud(S,x,y,z){const k=200;box(S,x,y,z,3,2,.7,'#f4f6f8',k);box(S,x+.6,y+.3,z+.7,1.8,1.3,.5,'#ffffff',k+1);box(S,x+2.2,y+.8,z+.2,1.4,1.4,.6,'#e9edf1',k+.5)}
+function tower(S,x,y,h=7){box(S,x,y,0,.45,.45,h,'#9aa0a8');box(S,x-.25,y-.25,h,.95,.95,.55,'#d5d8dd');box(S,x+.1,y+.1,h+.55,.25,.25,.9,'#9aa0a8')}
+function pill(S,cls,html){const e=document.createElement('div');e.className='pill '+(cls||'');e.innerHTML=html;S.host.appendChild(e);S.L.push(e);return e}
+function place(S,e,x,y,z){const [px,py]=S.P(x,y,z);e.style.left=(px/S.W*100)+'%';e.style.top=(py/S.H*100)+'%'}
+function setT(e,t){const s=e.querySelector('.t');if(s&&s.textContent!==t)s.textContent=t}
+function screen(S,x0,y,z0,w,h,c){const P=S.P;poly(S,[P(x0,y,z0),P(x0+w,y,z0),P(x0+w,y,z0+h),P(x0,y,z0+h)],c)}
+
+
+const hexA=(h,a)=>{const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`};
+function ion(S,x,y,z,c,k=99,sz=2){add(S,k,()=>{const[px,py]=S.P(x,y,z),g=S.g;g.fillStyle=hexA(c,.3);g.fillRect(px-sz*2,py-sz*2,sz*4,sz*4);g.fillStyle=c;g.fillRect(px-sz,py-sz,sz*2,sz*2)})}
+const ease=x=>.5-.5*Math.cos(Math.PI*Math.max(0,Math.min(1,x)));
+const conv=u=>u<.14?1:u<.8?1-ease((u-.14)/.66):0;
+function cellCol(S,x,y,lv,w=1.6,h=4,col){const k=x+w/2+y+w/2,f=Math.max(.05,lv)*h;col=col||(lv<.5?'#f2b33d':'#5fd46b');
+ box(S,x,y,0,w,w,f,col,k);box(S,x,y,f,w,w,h-f,'#3a4150',k+.001);box(S,x+.2,y+w/2-.2,h,.4,.4,.22,'#c3c7cf',k+.002);box(S,x+w-.6,y+w/2-.2,h,.4,.4,.22,'#d8343b',k+.003)}
+const scenes=[];
+function scene(id,W,H,xm,ym,hm,init,fn){const S=mk(id,W,H,xm,ym,hm);init(S);scenes.push({S,fn,vis:false})}
+const mixH=(a,b,f)=>{const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),c=(s)=>Math.round(((A>>s)&255)+(((B>>s)&255)-((A>>s)&255))*f);return'#'+[16,8,0].map(s=>c(s).toString(16).padStart(2,'0')).join('')};
+const hash=n=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)};
+const NMCc='#4f86d9',LFPc='#5f9e5a';
+function setBar(e,f){const i=e.querySelector('.bar i');if(i)i.style.width=Math.max(0,Math.min(100,f*100)).toFixed(0)+'%'}
+function fadeOut(S,u,a=.92){const f=u>a?Math.min(1,(u-a)/(1-a)):0;S.L.forEach(e=>e.style.filter=f?`opacity(${1-f})`:'');if(u>a)add(S,300,()=>{S.g.fillStyle=`rgba(0,0,0,${Math.min(1,(u-a)/(1-a))*.85})`;S.g.fillRect(0,0,S.W,S.H)})}
+
+/* HERO: layered vs olivine */
+scene('s-hero',480,200,24,10,5.2,S=>{S.a=pill(S,'b','NMC · layered oxide');S.b=pill(S,'g','LFP · olivine');S.c=pill(S,'w','Li⁺ moves in 2D sheets');S.d=pill(S,'w','Li⁺ moves in 1D tunnels')},(S,t)=>{
+ island(S,0,0,24,10,'#3a3e46','#363940','#24262b');
+ const x0=1,y0=1.4,W=9.6,D=7;for(let i=0;i<4;i++)box(S,x0,y0,i*1.2,W,D,.5,i%2?'#4a7fcf':NMCc);
+ for(let L=0;L<3;L++)for(let j=0;j<7;j++){const a=hash(j*7+L)*6.283,sp=.06+.04*hash(j+L*11);const fx=((hash(j*3+L)+t*sp*Math.cos(a))%1+1)%1,fy=((hash(j*5+L*2)+t*sp*Math.sin(a))%1+1)%1;ion(S,x0+.3+fx*(W-.6),y0+.3+fy*(D-.6),L*1.2+.85,'#7fe0ff')}
+ const lx=13.2;for(let c=0;c<5;c++)for(let r=0;r<3;r++)box(S,lx+c*1.95,y0,r*1.5,1.3,D,1,(c+r)%2?'#5a9655':LFPc);
+ for(let c=0;c<4;c++)for(let r=0;r<3;r++)for(let j=0;j<2;j++){const p=((hash(c*9+r*3+j)+t*.11*(j?1:-1))%1+1)%1;ion(S,lx+c*1.95+1.62,y0+.2+p*(D-.4),r*1.5+.5,'#7fe0ff')}
+ place(S,S.a,x0+W/2,y0+D/2,5.4);place(S,S.b,lx+4.7,y0+D/2,5.4);place(S,S.c,x0+W/2,y0+D,-.2);place(S,S.d,lx+4.7,y0+D,-.2);
+ flush(S)});
+
+/* RANGE: same mass of cells, two cars */
+scene('s-range',320,200,16,9,3,S=>{S.n=pill(S,'b','<span class="t">NMC</span><span class="bar"><i></i></span>');S.l=pill(S,'g','<span class="t">LFP</span><span class="bar"><i></i></span>')},(S,t)=>{
+ island(S,0,0,16,9);roadX(S,0,16,1.4);roadX(S,0,16,5.6);
+ [[2,4],[6.5,4.1],[11,3.9],[14.5,4.2]].forEach(([x,y])=>tree(S,x,y,.6));[[3,8],[9,7.9],[13,8.1]].forEach(([x,y])=>tree(S,x,y,.55));
+ const u=(t%13)/13,p=Math.min(u/.72,1),D=13,pl=Math.min(p,.655);
+ car(S,.3+p*D,1.9,'x','#3b66d8');car(S,.3+pl*D,6.1,'x','#3f9e4a');
+ setT(S.n,'NMC · '+Math.round(p*520)+' km');setBar(S.n,1-p);
+ setT(S.l,p>=.655?'LFP · empty at 340 km':'LFP · '+Math.round(pl*520)+' km');setBar(S.l,1-pl/.655);
+ place(S,S.n,.3+p*D+1.1,2.4,1.4);place(S,S.l,.3+pl*D+1.1,6.6,1.4);
+ fadeOut(S,u,.94);flush(S)});
+
+/* SCALE: same energy, two weights */
+scene('s-scale',320,200,14,8,5,S=>{S.n=pill(S,'b','<span class="t">NMC</span>');S.l=pill(S,'g','<span class="t">LFP</span>');S.e=pill(S,'w','Same energy: 60 kWh')},(S,t)=>{
+ island(S,0,0,14,8);
+ const u=(t%14)/14,order=['N0','L0','N1','L1','N2','L2','N3','L3','N4','L4','N5','L5','L6','L7','L8'];
+ const f={};order.forEach((k,i)=>f[k]=ease((u-.06-i*.034)/.034));
+ let mN=0,mL=0;for(let i=0;i<6;i++)mN+=f['N'+i]*231/6;for(let i=0;i<9;i++)mL+=f['L'+i]*353/9;
+ const a=-.2*(mL-mN)/122,zA=x=>1.7+(x-7)*a;
+ box(S,6.5,3.4,0,1,1.2,1.5,'#8d939c');
+ for(let i=0;i<12;i++){const x=.9+i*1.02;box(S,x,3.1,zA(x+.51)-.15,1.02,1.8,.3,i%2?'#9a7550':'#a77f57')}
+ const cell=(x,row,col,c,fr)=>{if(fr<=0)return;const z=zA(x+.4)+.15+row*1.25+(1-fr)*3;box(S,x,3.55,z,.8,.9,1.15,c);box(S,x+.3,3.85,z+1.15,.2,.3,.12,'#c3c7cf')};
+ for(let i=0;i<6;i++)cell(1.3+(i%3)*.95,Math.floor(i/3),0,NMCc,f['N'+i]);
+ for(let i=0;i<9;i++)cell(10+(i%3)*.95,Math.floor(i/3),0,LFPc,f['L'+i]);
+ setT(S.n,'NMC cells · '+Math.round(mN)+' kg');setT(S.l,'LFP cells · '+Math.round(mL)+' kg');
+ place(S,S.n,2.3,4,zA(2.3)+3.3);place(S,S.l,11,4,zA(11)+4.6);place(S,S.e,7,7.6,0);
+ fadeOut(S,u,.94);flush(S)});
+
+/* FIRE: thermal runaway in two modules */
+const tcol=T=>T<60?'#3a4150':T<300?mixH('#3a4150','#f2b33d',(T-60)/240):T<600?mixH('#f2b33d','#d8343b',(T-300)/300):mixH('#d8343b','#ffe08a',Math.min(1,(T-600)/220));
+const nT=(u,i)=>{const ts=i===0?.22:.3+.08*(i-1),pre=i===0?.22:.09;if(u<ts-pre)return 25;if(u<ts)return 25+175*ease((u-ts+pre)/pre);if(u<ts+.05)return 200+620*ease((u-ts)/.05);return 820-220*Math.min(1,(u-ts-.05)/.4)};
+const lT0=u=>u<.22?25+175*ease(u/.22):u<.45?200+210*ease((u-.22)/.23):410-160*Math.min(1,(u-.45)/.5);
+scene('s-fire',320,200,16,10,6,S=>{S.n=pill(S,'b','NMC module');S.l=pill(S,'g','LFP module');S.sn=pill(S,'','<span class="t">–</span>');S.sl=pill(S,'','<span class="t">–</span>');S.ox=pill(S,'w','O₂ from cathode');S.sm=pill(S,'w','Vents smoke, no spread')},(S,t)=>{
+ island(S,0,0,16,10,'#3a3e46','#363940','#24262b');
+ const u=(t%18)/18,w=1.7,h=3;
+ const rows=[{y:1.4,T:[0,1,2,3,4].map(i=>nT(u,i)),nmc:1},{y:6.4,T:[0,1,2,3,4].map(i=>{const T0=lT0(u);return i===0?T0:25+(T0-25)*[0,.24,.07,.02,.006][i]}),nmc:0}];
+ rows.forEach(R=>{box(S,.8,R.y-.3,0,14.6,w+.6,.25,'#1f5f3f');
+  if(u<.24)box(S,.25,R.y+.3,0,.4,1.1,1.4,mixH('#5b6170','#ff6b3d',Math.min(1,u/.1)));
+  R.T.forEach((T,i)=>{const x=1.2+i*2.85,k=x+R.y+2;box(S,x,R.y,.25,w,w,h,tcol(T),k);box(S,x+.25,R.y+.65,h+.25,.35,.35,.2,'#c3c7cf',k+.01);box(S,x+w-.6,R.y+.65,h+.25,.35,.35,.2,'#d8343b',k+.02);
+   const cx=x+w/2,cy=R.y+w/2;
+   if(R.nmc&&T>300){const I=Math.min(1,(T-300)/400);for(let q=0;q<14;q++){const ph=(t*1.7+hash(q+i*20))%1,ox=(hash(q*3+i)-.5)*1.4,oy=(hash(q*5+i)-.5)*1.4;add(S,99,()=>{const[px,py]=S.P(cx+ox*(1-ph*.6),cy+oy*(1-ph*.6),h+.4+ph*3.6*I);S.g.fillStyle=ph<.3?`rgba(255,236,140,${1-ph})`:ph<.6?`rgba(255,150,40,${1-ph})`:`rgba(216,52,59,${1-ph})`;const s=ph<.5?4:3;S.g.fillRect(px-s/2,py-s/2,s,s)})}}
+   if(R.nmc&&T>200&&T<760&&u<.6){for(let q=0;q<5;q++){const ph=(t*1.2+q/5)%1;add(S,99,()=>{const[px,py]=S.P(cx+(ph*2.2)*(q%2?1:-1),cy+(q-2)*.3,1.6+ph*.8);S.g.fillStyle=`rgba(255,255,255,${.85*(1-ph)})`;S.g.fillRect(px-1,py-1,3,3)})}}
+   if(!R.nmc&&i===0&&T>190){for(let q=0;q<8;q++){const ph=(t*.45+q/8)%1,ox=(hash(q*7)-.5)*1.2;add(S,99,()=>{const[px,py]=S.P(cx+ox+ph*.8,cy-ph*.6,h+.5+ph*4.2);const s=4+ph*7;S.g.fillStyle=`rgba(190,195,205,${.55*(1-ph)})`;S.g.fillRect(px-s/2,py-s/2,s,s)})}}})});
+ const nb=rows[0].T.filter(T=>T>300).length,mn=Math.max(...rows[0].T),ml=Math.max(...rows[1].T);
+ setT(S.sn,nb?`${Math.round(mn)} °C · ${nb}/5 cells in runaway`:`Heating · ${Math.round(mn)} °C`);S.sn.className='pill '+(nb?'r':'');
+ setT(S.sl,ml>210?`${Math.round(ml)} °C · first cell only`:`Heating · ${Math.round(ml)} °C`);
+ S.ox.style.opacity=rows[0].T[0]>200&&u<.33&&!small()?1:0;S.sm.style.opacity=u>.4&&u<.92?1:0;
+ place(S,S.n,1.5,1.4,5.2);place(S,S.l,1.6,9.6,0);place(S,S.sn,10.5,1.4,6.4);place(S,S.sl,9.8,9.6,0);place(S,S.ox,5.2,1.4,4.6);place(S,S.sm,13.6,9.6,0);
+ fadeOut(S,u,.95);flush(S)});
+
+/* COLD: 1D tunnels */
+scene('s-cold',320,200,14,9,4,S=>{S.a=pill(S,'','<span class="t">25 °C</span>');S.p=pill(S,'w','<span class="t">Power</span><span class="bar"><i></i></span>');S.b=pill(S,'o','Blocked site')},(S,t)=>{
+ const u=(t%16)/16,cold=u>=.5,cf=cold?ease((u-.5)/.06):(u<.05?1-ease(u/.05):0);const dt=Math.min(.05,Math.max(0,t-(S.lt??t)));S.lt=t;S.ph=(S.ph||0)+dt*(.13-.1*cf);
+ island(S,0,0,14,9,'#3a3e46','#363940','#24262b');
+ const x0=1.8,y0=1,D=7;for(let c=0;c<5;c++)for(let r=0;r<2;r++)box(S,x0+c*2.2,y0,r*1.7,1.4,D,1.2,(c+r)%2?'#5a9655':LFPc);
+ const by=y0+D*.55,sp=.13-.1*cf;
+ for(let c=0;c<4;c++)for(let r=0;r<2;r++){const blocked=c===1&&r===1,xs=x0+c*2.2+1.8,z=r*1.7+.6;let ps=[0,1,2,3].map(j=>((hash(c*13+r*7+j)+S.ph)%1+1)%1);
+  if(blocked){ps=ps.map(p=>y0+.2+p*(D-.4)).sort((a,b)=>b-a);let lim=by-.45;ps=ps.map(y=>{if(y>by-.3){const v=Math.min(y,lim);lim=v-.45;return v}return y}).map(y=>(y-y0-.2)/(D-.4))}
+  ps.forEach(p=>ion(S,xs,y0+.2+p*(D-.4),z,'#7fe0ff'));
+  if(blocked)ion(S,xs,by,z,'#b5543a',99,2.5)}
+ if(cf>0){for(let q=0;q<26;q++){const ph=(t*.18+hash(q))%1;add(S,250,()=>{const[px,py]=S.P(hash(q*3)*14,hash(q*7)*9,5-ph*5.5);S.g.fillStyle=`rgba(255,255,255,${.8*cf})`;S.g.fillRect(px-1,py-1,2,2)})}
+  add(S,240,()=>{S.g.fillStyle=`rgba(150,190,255,${.12*cf})`;S.g.fillRect(0,0,S.W,S.H)})}
+ setT(S.a,cold?'−20 °C · ions crawl':'25 °C');S.a.className='pill '+(cold?'b':'o');setT(S.p,'Power');setBar(S.p,1-.6*cf);
+ place(S,S.a,12.5,0,3.2);place(S,S.p,7,y0+D,-.3);place(S,S.b,x0+2.2+1.8,by,3.6);
+ flush(S)});
+
+/* GAUGE: what the BMS reads */
+scene('s-gauge',320,200,14,9,5,S=>{S.tn=pill(S,'w','<span class="t">SOC</span>');S.vn=pill(S,'b','<span class="t">V</span>');S.vl=pill(S,'g','<span class="t">V</span>')},(S,t)=>{
+ island(S,0,0,14,9,'#3a3e46','#363940','#24262b');
+ const u=(t%14)/14,s=.95-.85*Math.min(u/.9,1),e=.005;
+ [[1.2,ocvN,S.vn,'NMC'],[8,ocvL,S.vl,'LFP']].forEach(([x,f,pv,nm])=>{const y=3;cellCol(S,x,y,s,2,4.2);
+  box(S,x+2.6,y+.3,0,1.8,1.4,1.7,'#1f5f3f');box(S,x+2.8,y+.3,1.7,1.4,.2,.01,'#111');wire(S,[[x+.5,y+1,4.4],[x+.5,y+1,5],[x+3.5,y+1,5],[x+3.5,y+1,1.7]],'rgba(242,179,61,.7)',97);
+  const V=f(s),[a,b]=band(f,s,e),lo=Math.round(a*100),hi=Math.round(b*100);
+  setT(pv,nm+' · '+V.toFixed(3)+' V → SOC '+(hi-lo<2?Math.round(s*100)+' %':lo+'–'+hi+' %'));
+  place(S,pv,x+3.5,y+2.2,0)});setT(S.tn,'True SOC '+Math.round(s*100)+' % · both cells');place(S,S.tn,6,0,4.2);
+ fadeOut(S,u,.95);flush(S)});
+
+/* ---------- loop ---------- */
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const io=new IntersectionObserver(es=>es.forEach(e=>{const s=scenes.find(s=>s.S.host===e.target);if(s)s.vis=e.isIntersecting}));
+scenes.forEach(s=>io.observe(s.S.host));
+const frame=ms=>{const t=ms/1000;scenes.forEach(s=>{if(s.vis||!s.drawn){s.S.g.clearRect(0,0,s.S.W,s.S.H);s.fn(s.S,still?5:t);s.drawn=true}});if(!still)requestAnimationFrame(frame)};
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
+
+{% endraw %}
