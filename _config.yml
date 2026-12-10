@@ -3,16 +3,15 @@
 #
 
 # Name of your site (displayed in the header)
-name: Derd (Data nerd)
-# 🦷 AI, Be there or Be square (ABB)
+name: Soyoun Son
 
 # Short bio or description (displayed in the header)
-description: moving forward step by step
+description: Data · Batteries · Energy
 
 # Search / social settings, read by jekyll-seo-tag ({% seo %} in _includes/meta.html).
 # title: site name in search results and browser tabs. tagline: home page title suffix.
-title: Derd (Data nerd)
-tagline: "Soyoun Son on battery safety, lifetime prediction and physics-informed ML"
+title: Soyoun Son
+tagline: "Data · Batteries · Energy"
 lang: en-US
 author:
   name: Soyoun Son
