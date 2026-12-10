@@ -242,7 +242,7 @@ function sStreet1(t){
   if(t>4.8&&t<6.2){const a=clamp((t-4.8)*4)*clamp((6.2-t)*4);pill(x,y-70,'≈ 1/1,000,000 scale',{bg:'#1d1d1f',alpha:a,size:20})}
   // title
   if(t<3.2){const a=clamp((t-0.2)*2.5)*clamp((3.2-t)*2.5);g.save();g.globalAlpha=a;g.textAlign='center';g.textBaseline='alphabetic';
-    font(700,20);g.fillStyle='#64d2ff';g.fillText('DERD · BATTERY NOTES',(window.TITLE_X||W/2),230);
+    font(700,20);g.fillStyle='#64d2ff';g.fillText('SOYOUN SON · BATTERY NOTES',(window.TITLE_X||W/2),230);
     font(800,104);g.fillStyle='#ffffff';g.fillText('Into the Cell',(window.TITLE_X||W/2),340);
     font(400,36);g.fillStyle='rgba(255,255,255,.82)';g.fillText("A tiny shuttle's ride through an EV battery",(window.TITLE_X||W/2),400);g.restore()}
 }
@@ -519,7 +519,7 @@ function sStreet2(t){
     font(800,50);g.fillStyle='#1d1d1f';g.fillText('Lithium dendrites: tiny needles, big risk',x0+64,y0+90);
     const bl=['They form when lithium plates onto the anode: fast charging, low temperature, aging.','A dendrite that pierces the separator can short the cell internally.','The BMS limits charge current (especially when cold) to help prevent it.'];
     font(400,27);bl.forEach((b,i)=>{const yy=y0+190+i*62;g.fillStyle='#0071e3';g.beginPath();g.arc(x0+76,yy+17,6,0,7);g.fill();g.fillStyle='#3a3a3c';g.fillText(b,x0+100,yy)});
-    font(600,20);g.fillStyle='#86868b';g.fillText('Derd (Data nerd) · Battery notes',x0+64,y0+h-58);g.restore()}
+    font(600,20);g.fillStyle='#86868b';g.fillText('Soyoun Son · Battery notes',x0+64,y0+h-58);g.restore()}
   if(t>7.0){g.fillStyle=`rgba(0,0,0,${seg(t,7.0,7.5)})`;g.fillRect(0,0,W,H)}
 }
 
